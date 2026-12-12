@@ -1,0 +1,28 @@
+{
+  "toolpkg_id": "moonlog",
+  "main": "main.js",
+  "name": "moonlog",
+  "display_name": {
+    "zh": "月相",
+    "en": "Moonlog"
+  },
+  "description": {
+    "zh": "经期记录，像记月相一样。本地文件保存，不上传。",
+    "en": "Period log, kept like moon phases. Stored locally, never uploaded."
+  },
+  "version": "0.1.0",
+  "api_version": "1.1.0",
+  "author": "yktomato",
+  "category": "Life",
+  "enabledByDefault": true,
+  "tools": [
+    {
+      "name": "moonlog_status",
+      "description": {
+        "zh": "查看当前周期状态：今天第几天、距下次还有几天。",
+        "en": "Show current cycle status: day index and days until next period."
+      },
+      "parameters": []
+    }
+  ]
+}
