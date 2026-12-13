@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "toolpkg_id": "moonlog",
-  "version": "0.2.2",
+  "version": "0.4.2",
   "author": [
     "yktomato"
   ],
@@ -32,6 +32,42 @@
       }
     }
   ],
-  "resources": [],
-  "workflow_templates": []
+  "resources": [
+    {
+      "key": "unwell_ask",
+      "path": "resources/workflows/unwell_ask.json",
+      "mime": "application/json"
+    },
+    {
+      "key": "period_remind",
+      "path": "resources/workflows/period_remind.json",
+      "mime": "application/json"
+    }
+  ],
+  "workflow_templates": [
+    {
+      "id": "unwell_ask",
+      "display_name": {
+        "zh": "🩹 不舒服就问一句",
+        "en": "Ask when unwell"
+      },
+      "description": {
+        "zh": "每天中午 12 点和夜里 23 点各看一次。你记了血量、疼痛或心情里的任何一项，就顺口问一句；什么都没记就不吵你。同一份记录只问一次。装完照 DEPLOY.md 配一次对话和角色卡，不配发不出去。",
+        "en": "Checks twice a day (12:00 and 23:00). Asks once if you logged flow, pain or mood; stays quiet otherwise. Never asks twice for the same snapshot."
+      },
+      "resource_key": "unwell_ask"
+    },
+    {
+      "id": "period_remind",
+      "display_name": {
+        "zh": "🌙 经期提醒",
+        "en": "Period reminder"
+      },
+      "description": {
+        "zh": "每天上午 10 点看一次周期。离下次不到两天就提一句别喝冰的；日子到了还没来，就照实说过了几天、问一句是不是推迟了。其余时间不出声。第一次跑按你配好的对话发，找不到就不出声——装完照 DEPLOY.md 配一次。",
+        "en": "Runs daily at 10:00. If the next period is within two days, drops one line about no cold drinks; if the expected date has passed, says how many days late and asks once. Silent otherwise. Sends to the chat you configured; silent if unset. See DEPLOY.md."
+      },
+      "resource_key": "period_remind"
+    }
+  ]
 }

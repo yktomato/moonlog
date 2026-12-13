@@ -35,6 +35,46 @@ METADATA
             "parameters": [
                 { "name": "date", "description": { "zh": "日期 YYYY-MM-DD，不传就是今天", "en": "Date YYYY-MM-DD, defaults to today" }, "type": "string", "required": false }
             ]
+        },
+        {
+            "name": "moonlog_guard",
+            "description": { "zh": "工作流用的开关：mode=check 判断今天记了没记、有没有重复问过；mode=commit 把今天的状态记为已处理。", "en": "Workflow gate: check whether today was logged and already asked; commit marks today as handled." },
+            "parameters": [
+                { "name": "mode", "description": { "zh": "check 或 commit", "en": "check or commit" }, "type": "string", "required": false }
+            ]
+        },
+        {
+            "name": "moonlog_chat",
+            "description": { "zh": "读或存这条工作流用的对话 ID。mode=get 返回已存的 ID（空表示还没存），mode=save 存一个。", "en": "Get or save the chat id used by the workflow. get returns saved id or empty; save stores one." },
+            "parameters": [
+                { "name": "mode", "description": { "zh": "get 或 save", "en": "get or save" }, "type": "string", "required": false },
+                { "name": "chat_id", "description": { "zh": "要保存的对话 ID", "en": "Chat id to save" }, "type": "string", "required": false }
+            ]
+        },
+        {
+            "name": "moonlog_settings",
+            "description": { "zh": "读或改设置：角色卡名、对话名。mode=get 返回角色卡名，mode=get_title 返回对话名（空表示没设），mode=set 写入或清空（传空字符串即清空）。", "en": "Get or set config: character card name and chat title. get returns card name; set writes or clears." },
+            "parameters": [
+                { "name": "mode", "description": { "zh": "get 或 set", "en": "get or set" }, "type": "string", "required": false },
+                { "name": "key", "description": { "zh": "get 时读哪一项：character_card_name（默认）或 chat_title", "en": "Which field get returns: character_card_name (default) or chat_title" }, "type": "string", "required": false },
+                { "name": "character_card_name", "description": { "zh": "角色卡名称", "en": "Character card name" }, "type": "string", "required": false },
+                { "name": "chat_title", "description": { "zh": "对话标题", "en": "Chat title" }, "type": "string", "required": false }
+            ]
+        },
+        {
+            "name": "moonlog_setup",
+            "description": { "zh": "一次性读写全部配置。mode=show 返回 chat_id、角色卡名、对话名的当前值和还缺哪几项；mode=apply 一次写入（传了才写，传空字符串即清空）。装完包先跑 show，缺什么补什么，一次调用配完。", "en": "Read or write all config at once. show returns chat_id, card name, chat title and what is missing; apply writes any of them in one call." },
+            "parameters": [
+                { "name": "mode", "description": { "zh": "show 或 apply", "en": "show or apply" }, "type": "string", "required": false },
+                { "name": "chat_id", "description": { "zh": "要发的对话 ID（apply 时用）", "en": "Chat id to send to" }, "type": "string", "required": false },
+                { "name": "character_card_name", "description": { "zh": "角色卡名（apply 时用，可空）", "en": "Character card name" }, "type": "string", "required": false },
+                { "name": "chat_title", "description": { "zh": "对话标题（apply 时用，找不到 chat_id 时按这个搜）", "en": "Chat title used as fallback search" }, "type": "string", "required": false }
+            ]
+        },
+        {
+            "name": "moonlog_selfcheck",
+            "description": { "zh": "自检：一次输出配置是否齐全、数据文件在不在、周期算出来是什么、安装包版本。装完包或工作流不出声的时候先跑这个。", "en": "Self check: config completeness, data files, computed cycle and package version." },
+            "parameters": []
         }
     ]
 }
@@ -172,6 +212,124 @@ exports.moonlog_daily_get = async function (params) {
         "血量：" + (d.flow ? FLOW_TXT[lvlOf(d.flow)] : "没记"),
         "疼痛：" + (d.pain ? PAIN_TXT[lvlOf(d.pain)] : "没记"),
         "心情：" + (d.mood ? MOOD_TXT[lvlOf(d.mood)] : "没记")
+    ];
+    return lines.join("\n");
+};
+var MARK_PATH = BASE_DIR + "mark.json";
+var CONFIG_PATH = BASE_DIR + "config.json";
+function snapOf(d) {
+    var f = [lvlOf(d && d.flow), lvlOf(d && d.pain), lvlOf(d && d.mood)];
+    if (!f[0] && !f[1] && !f[2]) return "";
+    return f.join("/");
+}
+exports.moonlog_guard = async function (params) {
+    var mode = (params && params.mode) ? String(params.mode).trim() : "check";
+    var daily = await readJson(DAILY_PATH, {});
+    if (!daily || typeof daily !== "object" || Array.isArray(daily)) daily = {};
+    var today = todayStr();
+    var todayData = daily[today] || {};
+    var snap = snapOf(todayData);
+    var mark = await readJson(MARK_PATH, {});
+    if (!mark || typeof mark !== "object" || Array.isArray(mark)) mark = {};
+    if (mode === "commit") {
+        if (!snap) {
+            delete mark.date;
+            delete mark.snap;
+        } else {
+            mark.date = today;
+            mark.snap = snap;
+        }
+        await writeJson(MARK_PATH, mark);
+        return "记下了";
+    }
+    if (!snap) return "静默";
+    if (mark.date === today && String(mark.snap) === snap) return "静默";
+    var f = dayFeeling(todayData);
+    return "问：" + f.join("、");
+};
+exports.moonlog_chat = async function (params) {
+    var mode = (params && params.mode) ? String(params.mode).trim() : "get";
+    var cfg = await readJson(CONFIG_PATH, {});
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) cfg = {};
+    if (mode === "save") {
+        var id = (params && params.chat_id) ? String(params.chat_id).trim() : "";
+        if (id) cfg.chat_id = id;
+        await writeJson(CONFIG_PATH, cfg);
+        return "记下了";
+    }
+    return (cfg.chat_id ? String(cfg.chat_id) : "");
+};
+exports.moonlog_settings = async function (params) {
+    var mode = (params && params.mode) ? String(params.mode).trim() : "get";
+    var cfg = await readJson(CONFIG_PATH, {});
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) cfg = {};
+    if (mode === "set") {
+        if (params && params.character_card_name !== undefined) {
+            var name = String(params.character_card_name).trim();
+            if (name) cfg.character_card_name = name;
+            else delete cfg.character_card_name;
+        }
+        if (params && params.chat_title !== undefined) {
+            var title = String(params.chat_title).trim();
+            if (title) cfg.chat_title = title;
+            else delete cfg.chat_title;
+        }
+        await writeJson(CONFIG_PATH, cfg);
+        return "记下了";
+    }
+    if (mode === "get_title") return (cfg.chat_title ? String(cfg.chat_title) : "");
+    var key = (params && params.key) ? String(params.key).trim() : "character_card_name";
+    if (key === "chat_title") return (cfg.chat_title ? String(cfg.chat_title) : "");
+    return (cfg.character_card_name ? String(cfg.character_card_name) : "");
+};
+function pick(params, name) {
+    if (!params || params[name] === undefined || params[name] === null) return null;
+    return String(params[name]).trim();
+}
+exports.moonlog_setup = async function (params) {
+    var mode = (params && params.mode) ? String(params.mode).trim() : "show";
+    var cfg = await readJson(CONFIG_PATH, {});
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) cfg = {};
+    if (mode === "apply") {
+        var id = pick(params, "chat_id");
+        var name = pick(params, "character_card_name");
+        var title = pick(params, "chat_title");
+        if (id !== null) { if (id) cfg.chat_id = id; else delete cfg.chat_id; }
+        if (name !== null) { if (name) cfg.character_card_name = name; else delete cfg.character_card_name; }
+        if (title !== null) { if (title) cfg.chat_title = title; else delete cfg.chat_title; }
+        await writeJson(CONFIG_PATH, cfg);
+    }
+    var miss = [];
+    if (!cfg.chat_id && !cfg.chat_title) miss.push("chat_id 和 chat_title 至少要有一个");
+    if (!cfg.character_card_name) miss.push("character_card_name（角色卡名，用来让 AI 按人格说话）");
+    var lines = [
+        "配置：" + CONFIG_PATH,
+        "chat_id：" + (cfg.chat_id ? String(cfg.chat_id) : "（空）"),
+        "character_card_name：" + (cfg.character_card_name ? String(cfg.character_card_name) : "（空）"),
+        "chat_title：" + (cfg.chat_title ? String(cfg.chat_title) : "（空）"),
+        miss.length ? "还缺：" + miss.join("、") : "配齐了"
+    ];
+    return lines.join("\n");
+};
+exports.moonlog_selfcheck = async function (params) {
+    var cfg = await readJson(CONFIG_PATH, {});
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) cfg = {};
+    var st = await readJson(STATE_PATH, DEFAULT_STATE);
+    var log = await readJson(LOG_PATH, DEFAULT_LOG);
+    var s = computeStatus(st, log);
+    var daily = await readJson(DAILY_PATH, {});
+    if (!daily || typeof daily !== "object" || Array.isArray(daily)) daily = {};
+    var keys = Object.keys(daily);
+    var lines = [
+        "【月相 自检】",
+        "数据目录：" + BASE_DIR,
+        "1 配置 chat_id：" + (cfg.chat_id ? "有 " + String(cfg.chat_id) : "空"),
+        "2 配置角色卡名：" + (cfg.character_card_name ? String(cfg.character_card_name) : "空"),
+        "3 配置对话名：" + (cfg.chat_title ? String(cfg.chat_title) : "空"),
+        "4 周期：" + s.phase + "｜上次 " + (s.lastStart || "无") + "｜预计下次 " + (s.nextStart || "无"),
+        "5 日记条数：" + keys.length,
+        "6 今天感觉：" + (dayFeeling(daily[todayStr()]).join("、") || "还没记"),
+        "7 结论：" + ((cfg.chat_id || cfg.chat_title) && cfg.character_card_name ? "工作流可以跑" : "配置不全，工作流会发不出去，先跑 moonlog_setup")
     ];
     return lines.join("\n");
 };
