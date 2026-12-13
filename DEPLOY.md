@@ -88,6 +88,7 @@ moonlog_selfcheck 输出七行，看最后一行：
 6. content delete 会连文件一起删。只想删某个字段的话别用它。
 7. /sdcard 上不能 git init。要版本管理就把源文件放 /home 下再建仓库。
 8. 工作流里的工具参数优先用 StaticValue。拿 NodeReference 去接动态值，部分节点会取不到。
+9. 装包之后工具报 Tool not found，先看 logcat 有没有 Skipped duplicated toolpkg container。同一个包名在 packages 目录下只认一个 toolpkg，装着旧版再装新版，新版会被静默跳过。删掉旧版再广播刷新就好。
 
 
 ## 完事

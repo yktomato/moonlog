@@ -1,0 +1,378 @@
+{
+  "id": "",
+  "name": "🌙 经期提醒",
+  "description": "每天上午10点读一次周期状态，只在快到预测日（距下次≤2天）或已经到日子还没来时才开口，平时静默。改这个定时就能换时间。",
+  "nodes": [
+    {
+      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
+      "id": "t1",
+      "name": "每天10:00",
+      "triggerType": "schedule",
+      "triggerConfig": {
+        "schedule_type": "cron",
+        "cron_expression": "0 10 * * *",
+        "interval_ms": "86400000",
+        "repeat": "true",
+        "enabled": "true"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
+      "id": "t0",
+      "name": "手动跑一次（强制发）",
+      "triggerConfig": {
+        "enabled": "true"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "n5",
+      "name": "读周期状态",
+      "actionType": "moonlog_tools:moonlog_status"
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "n6",
+      "name": "提距下次天数",
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "n5"
+      },
+      "mode": "REGEX",
+      "expression": "距下次 (\\d+) 天",
+      "group": 1,
+      "defaultValue": "999"
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "n7",
+      "name": "是不是快到日子",
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "n6"
+      },
+      "operator": "LTE",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": "2"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "st1",
+      "name": "读设置里的角色卡",
+      "actionType": "moonlog_tools:moonlog_settings",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "get"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "n3",
+      "name": "拼指令",
+      "mode": "CONCAT",
+      "others": [
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "【经期提醒】她的周期状态：\n"
+        },
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n5"
+        },
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "\n先看上面的「距下次 N 天」和「预计下次」再决定怎么说：\n情况一，距下次是 1 或 2 天：还没到，顺口提一句快到了，别喝冰的，包里备着点。\n情况二，距下次是 0 天，或者「预计下次」已经是过去的日子：日子到了还没来。这时候不准说「就差一两天」，用今天的日期减「预计下次」自己算出过了几天，照实说过了几天还没来，问一句是不是推迟了，别追问原因。\n要求：一句话，短，口语，像顺口提的，不要写成通知模板，不要罗列字段，不要复述这条任务，别说自己在执行流程。发完就结束。\n"
+        },
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "【只做这一件事】这一轮只做这件事，说完就结束，别顺带做别的。"
+        }
+      ]
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "g2",
+      "name": "读对话ID",
+      "actionType": "moonlog_tools:moonlog_chat",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "get"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "n8",
+      "name": "对话ID存了吗",
+      "position": {
+        "x": 150,
+        "y": -300
+      },
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "g2"
+      },
+      "operator": "EQ",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": ""
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "n1",
+      "name": "按名字找对话",
+      "position": {
+        "x": 350,
+        "y": -400
+      },
+      "actionType": "extended_chat:find_chat",
+      "actionConfig": {
+        "query": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "st2"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "n2",
+      "name": "提找到的ID",
+      "position": {
+        "x": 550,
+        "y": -400
+      },
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "n1"
+      },
+      "mode": "JSON",
+      "expression": "data.chat.id",
+      "defaultValue": ""
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "g3",
+      "name": "记下对话ID",
+      "actionType": "moonlog_tools:moonlog_chat",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "save"
+        },
+        "chat_id": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n2"
+        }
+      },
+      "position": {
+        "x": 650,
+        "y": -450
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "n4a",
+      "name": "AI说一句（用记下的ID）",
+      "actionType": "extended_chat:chat_with_agent",
+      "actionConfig": {
+        "message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n3"
+        },
+        "character_card_name": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "st1"
+        },
+        "chat_id": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "g2"
+        },
+        "timeout": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "300000"
+        },
+        "persist_turn": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        },
+        "hide_user_message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        }
+      },
+      "position": {
+        "x": 800,
+        "y": -150
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "n4b",
+      "name": "AI说一句（用找到的ID）",
+      "actionType": "extended_chat:chat_with_agent",
+      "actionConfig": {
+        "message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n3"
+        },
+        "character_card_name": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "st1"
+        },
+        "chat_id": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n2"
+        },
+        "timeout": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "300000"
+        },
+        "persist_turn": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        },
+        "hide_user_message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        }
+      },
+      "position": {
+        "x": 800,
+        "y": -450
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "st2",
+      "name": "读设置里的对话名",
+      "position": {
+        "x": 350,
+        "y": -550
+      },
+      "actionType": "moonlog_tools:moonlog_settings",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "get_title"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "n9",
+      "name": "找到对话了吗",
+      "position": {
+        "x": 620,
+        "y": -400
+      },
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "n2"
+      },
+      "operator": "EQ",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": ""
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "c1",
+      "sourceNodeId": "t1",
+      "targetNodeId": "n5",
+      "condition": "on_success"
+    },
+    {
+      "id": "c2",
+      "sourceNodeId": "n5",
+      "targetNodeId": "n6",
+      "condition": "on_success"
+    },
+    {
+      "id": "c3",
+      "sourceNodeId": "n6",
+      "targetNodeId": "n7",
+      "condition": "on_success"
+    },
+    {
+      "id": "c4",
+      "sourceNodeId": "n7",
+      "targetNodeId": "st1",
+      "condition": "true"
+    },
+    {
+      "id": "c5",
+      "sourceNodeId": "st1",
+      "targetNodeId": "st2",
+      "condition": "on_success"
+    },
+    {
+      "id": "c6",
+      "sourceNodeId": "n3",
+      "targetNodeId": "g2",
+      "condition": "on_success"
+    },
+    {
+      "id": "c7",
+      "sourceNodeId": "g2",
+      "targetNodeId": "n8",
+      "condition": "on_success"
+    },
+    {
+      "id": "c8",
+      "sourceNodeId": "n8",
+      "targetNodeId": "n1",
+      "condition": "true"
+    },
+    {
+      "id": "c9",
+      "sourceNodeId": "n1",
+      "targetNodeId": "n2",
+      "condition": "on_success"
+    },
+    {
+      "id": "c10",
+      "sourceNodeId": "n2",
+      "targetNodeId": "n9",
+      "condition": "on_success"
+    },
+    {
+      "id": "c11",
+      "sourceNodeId": "g3",
+      "targetNodeId": "n4b",
+      "condition": "on_success"
+    },
+    {
+      "id": "c12",
+      "sourceNodeId": "n8",
+      "targetNodeId": "n4a",
+      "condition": "false"
+    },
+    {
+      "id": "c13",
+      "sourceNodeId": "t0",
+      "targetNodeId": "n5",
+      "condition": "on_success"
+    },
+    {
+      "id": "c14",
+      "sourceNodeId": "st2",
+      "targetNodeId": "n3",
+      "condition": "on_success"
+    },
+    {
+      "id": "c15",
+      "sourceNodeId": "n9",
+      "targetNodeId": "g3",
+      "condition": "false"
+    }
+  ],
+  "enabled": true
+}

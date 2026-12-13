@@ -5,6 +5,7 @@ var CFG_PATH = BASE_DIR + "state.json";
 var LOG_PATH = BASE_DIR + "log.json";
 var OLD_REC_PATH = "/sdcard/Download/periods/records.json";
 var DAILY_PATH = BASE_DIR + "daily.json";
+var AI_CFG_PATH = BASE_DIR + "config.json";
 
 var C_PERIOD = "#FF6E8A";
 var C_PRED = "#FFE1E8";
@@ -131,7 +132,14 @@ async function loadModel() {
     if (!cycle) cycle = autoCycle(records) || 28;
     var daily = await readJson(DAILY_PATH, {});
     if (!daily || typeof daily !== "object" || Array.isArray(daily)) daily = {};
-    return { records: records, cycle: cycle, len: len, cycleText: String(cycle), lenText: String(len), daily: daily, err: null };
+    var acfg = await readJson(AI_CFG_PATH, {});
+    if (!acfg || typeof acfg !== "object" || Array.isArray(acfg)) acfg = {};
+    return {
+        records: records, cycle: cycle, len: len, cycleText: String(cycle), lenText: String(len),
+        daily: daily, err: null,
+        cardText: acfg.character_card_name ? String(acfg.character_card_name) : "",
+        chatText: acfg.chat_title ? String(acfg.chat_title) : ""
+    };
 }
 
 async function saveRecords(records) {
@@ -143,6 +151,21 @@ async function saveRecords(records) {
 
 async function saveConfig(cycle, len) {
     await writeJson(CFG_PATH, { cycleLength: cycle, periodLength: len });
+}
+
+var aiChain = Promise.resolve();
+function saveAiCfg(key, value) {
+    aiChain = aiChain.then(function () { return writeAiKey(key, value); }).catch(function () {});
+    return aiChain;
+}
+
+async function writeAiKey(key, value) {
+    var cfg = await readJson(AI_CFG_PATH, {});
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) cfg = {};
+    var v = String(value === undefined || value === null ? "" : value).trim();
+    if (v) cfg[key] = v;
+    else delete cfg[key];
+    await writeJson(AI_CFG_PATH, cfg);
 }
 
 function calc(model) {
@@ -362,12 +385,22 @@ function Screen(ctx) {
             guard.current.loading = false;
             guard.current.loaded = true;
             if (ctx.reportError) ctx.reportError(e);
-            setData({ records: [], cycle: 28, len: 6, cycleText: "28", lenText: "6", daily: {}, err: "读不到数据" });
+            setData({ records: [], cycle: 28, len: 6, cycleText: "28", lenText: "6", daily: {}, cardText: "", chatText: "", err: "读不到数据" });
         });
     }
 
     if (!data && !guard.current.loading) loadNow();
-    var model = data || { records: [], cycle: 28, len: 6, cycleText: "28", lenText: "6", daily: {}, err: null };
+    var model = data || { records: [], cycle: 28, len: 6, cycleText: "28", lenText: "6", daily: {}, cardText: "", chatText: "", err: null };
+
+    function withModel(patch) {
+        var o = {
+            records: model.records, cycle: model.cycle, len: model.len,
+            cycleText: model.cycleText, lenText: model.lenText, daily: model.daily,
+            cardText: model.cardText || "", chatText: model.chatText || "", err: model.err
+        };
+        for (var k in patch) { if (patch.hasOwnProperty(k)) o[k] = patch[k]; }
+        return o;
+    }
     var cal = calc(model);
     var st = statusLine(model, cal);
 
@@ -392,7 +425,7 @@ function Screen(ctx) {
     function onCycleChange(v) {
         var t = String(v).replace(/[^0-9]/g, "");
         var n = parseInt(t, 10);
-        var next = { records: model.records, cycle: model.cycle, len: model.len, cycleText: t, lenText: model.lenText, daily: model.daily, err: null };
+        var next = withModel({ cycleText: t, err: null });
         if (n >= 15 && n <= 60) {
             next.cycle = n;
             saveConfig(n, model.len).catch(function () {});
@@ -402,12 +435,20 @@ function Screen(ctx) {
     function onLenChange(v) {
         var t = String(v).replace(/[^0-9]/g, "");
         var n = parseInt(t, 10);
-        var next = { records: model.records, cycle: model.cycle, len: model.len, cycleText: model.cycleText, lenText: t, daily: model.daily, err: null };
+        var next = withModel({ lenText: t, err: null });
         if (n >= 1 && n <= 15) {
             next.len = n;
             saveConfig(model.cycle, n).catch(function () {});
         }
         setData(next);
+    }
+    function onCardChange(v) {
+        setData(withModel({ cardText: String(v) }));
+        saveAiCfg("character_card_name", v).catch(function () {});
+    }
+    function onChatChange(v) {
+        setData(withModel({ chatText: String(v) }));
+        saveAiCfg("chat_title", v).catch(function () {});
     }
     var todayKey = fmt(today);
     var curKey = selDay || todayKey;
@@ -450,7 +491,7 @@ function Screen(ctx) {
         }
         if (cur.flow || cur.pain || cur.mood) nd[k] = cur;
         else delete nd[k];
-        setData({ records: model.records, cycle: model.cycle, len: model.len, cycleText: model.cycleText, lenText: model.lenText, daily: nd, err: model.err });
+        setData(withModel({ daily: nd, err: model.err }));
         var parts = [];
         if (cur.flow) parts.push("血量" + SYM.flow.txt[cur.flow]);
         if (cur.pain) parts.push("疼痛" + SYM.pain.txt[cur.pain]);
@@ -538,7 +579,7 @@ function Screen(ctx) {
         var arr = applyDialog(model, cur);
         var p = saveRecords(arr);
         setDlg(null);
-        setData({ records: arr, cycle: model.cycle, len: model.len, cycleText: model.cycleText, lenText: model.lenText, daily: model.daily, err: null });
+        setData(withModel({ records: arr, err: null }));
         p.then(function () {
             if (ctx.showToast) ctx.showToast(cur.ok + "，已存");
         }).catch(function (e) {
@@ -655,6 +696,27 @@ function Screen(ctx) {
             ])
         ])
     ]);
+    var aiCard = UI.Card({
+        fillMaxWidth: true,
+        containerColor: "#FFFFFF",
+        shape: { type: "rounded", cornerRadius: 16 }
+    }, [
+        UI.Column({ padding: { horizontal: 16, vertical: 12 }, spacing: 2, fillMaxWidth: true }, [
+            UI.Row({ fillMaxWidth: true, verticalAlignment: "center", height: 22 }, [
+                UI.Text({ text: "AI 设置", fontSize: 12, fontWeight: "bold", color: "#4A4548" })
+            ]),
+            UI.Text({ text: "填角色卡名和对话标题，提醒就发到那条对话里。留空不发。", fontSize: 11, color: "#B0A9AD" }),
+            UI.Row({ fillMaxWidth: true, verticalAlignment: "center", height: 52, horizontalArrangement: "spaceBetween" }, [
+                UI.Text({ text: "角色卡名", fontSize: 13, color: C_TEXT }),
+                UI.Box({ width: 150, height: 48 }, [UI.TextField({ value: model.cardText, onValueChange: onCardChange, singleLine: true, style: { fontSize: 14 } })])
+            ]),
+            UI.Row({ fillMaxWidth: true, height: 1, background: "#F3EDEF" }, []),
+            UI.Row({ fillMaxWidth: true, verticalAlignment: "center", height: 52, horizontalArrangement: "spaceBetween" }, [
+                UI.Text({ text: "对话标题", fontSize: 13, color: C_TEXT }),
+                UI.Box({ width: 150, height: 48 }, [UI.TextField({ value: model.chatText, onValueChange: onChatChange, singleLine: true, style: { fontSize: 14 } })])
+            ])
+        ])
+    ]);
     var infoCard = UI.Card({
         fillMaxWidth: true,
         containerColor: "#FFFFFF",
@@ -707,6 +769,8 @@ function Screen(ctx) {
     body.push(symCard);
     body.push(UI.Spacer({ height: 12 }));
     body.push(settings);
+    body.push(UI.Spacer({ height: 12 }));
+    body.push(aiCard);
     body.push(UI.Spacer({ height: 14 }));
     body.push(infoCard);
     body.push(UI.Spacer({ height: 10 }));

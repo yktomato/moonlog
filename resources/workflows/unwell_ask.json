@@ -1,0 +1,414 @@
+{
+  "id": "",
+  "name": "🩹 不舒服就问一句",
+  "description": "每天中午12点和夜里23点各看一次：当天记了血量、疼痛或心情中的任何一项，就主动问一句；什么都没记就静默。同一份记录只问一次，问过不再重复。经期第几天、记了什么，只影响问的语气。想换时间改这两个定时。",
+  "nodes": [
+    {
+      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
+      "id": "t1",
+      "name": "每天12:00",
+      "triggerType": "schedule",
+      "triggerConfig": {
+        "cron_expression": "0 12 * * *",
+        "interval_ms": "86400000",
+        "repeat": "true",
+        "enabled": "true",
+        "schedule_type": "cron"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
+      "id": "t2",
+      "name": "每天23:00",
+      "triggerType": "schedule",
+      "triggerConfig": {
+        "cron_expression": "0 23 * * *",
+        "interval_ms": "86400000",
+        "repeat": "true",
+        "enabled": "true",
+        "schedule_type": "cron"
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
+      "id": "t0",
+      "name": "手动跑一次（照样去重）"
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "st1",
+      "name": "读设置里的角色卡",
+      "actionType": "moonlog_tools:moonlog_settings",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "get"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "n5",
+      "name": "读周期状态",
+      "actionType": "moonlog_tools:moonlog_status"
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "g1",
+      "name": "今天记了没、问过没",
+      "actionType": "moonlog_tools:moonlog_guard",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "check"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "c1",
+      "name": "记了才继续",
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "g1"
+      },
+      "operator": "CONTAINS",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": "问："
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "g2",
+      "name": "读对话ID",
+      "actionType": "moonlog_tools:moonlog_chat",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "get"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "n3",
+      "name": "拼指令",
+      "mode": "CONCAT",
+      "others": [
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "【月相·她今天记了一笔】\n她的周期状态：\n"
+        },
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n5"
+        },
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "\n她今天记下的："
+        },
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "g1"
+        },
+        {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "\n\n做法：问的是她记下那些事，疼就问疼在哪、什么时候开始的，心情不好就问一句怎么了，血量别追着问。别硬套模板，别吓她，别讲道理，别写成通知，别罗列字段，别说自己在执行流程，别复述这段话。一两句，口语，像顺口问的。\n看现在几点：中午就正常问一句；夜里十一点就只发一句，问完别拖着聊，她该睡了。\n【只做这一件事】这一轮只做这件事，说完就结束，别顺带做别的。"
+        }
+      ]
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "n4",
+      "name": "AI说一句",
+      "actionType": "extended_chat:chat_with_agent",
+      "actionConfig": {
+        "character_card_name": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "st1"
+        },
+        "chat_id": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "g2"
+        },
+        "message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n3"
+        },
+        "hide_user_message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        },
+        "persist_turn": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        },
+        "timeout": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "300000"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "g3",
+      "name": "记下对话ID",
+      "actionType": "moonlog_tools:moonlog_chat",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "save"
+        },
+        "chat_id": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n2"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "g4",
+      "name": "记下今天问过了",
+      "actionType": "moonlog_tools:moonlog_guard",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "commit"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "st2",
+      "name": "读设置里的对话名",
+      "position": {
+        "x": 200,
+        "y": -620
+      },
+      "actionType": "moonlog_tools:moonlog_settings",
+      "actionConfig": {
+        "mode": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "get_title"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "n8",
+      "name": "对话ID存了吗",
+      "position": {
+        "x": 470,
+        "y": -300
+      },
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "g2"
+      },
+      "operator": "EQ",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": ""
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "n1",
+      "name": "按名字找对话",
+      "position": {
+        "x": 640,
+        "y": -430
+      },
+      "actionType": "extended_chat:find_chat",
+      "actionConfig": {
+        "query": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "st2"
+        }
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "n2",
+      "name": "提出找到的ID",
+      "position": {
+        "x": 820,
+        "y": -430
+      },
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "n1"
+      },
+      "mode": "JSON",
+      "expression": "data.chat.id",
+      "defaultValue": ""
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ConditionNode",
+      "id": "n9",
+      "name": "找到对话了吗",
+      "position": {
+        "x": 990,
+        "y": -430
+      },
+      "left": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "n2"
+      },
+      "operator": "EQ",
+      "right": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+        "value": ""
+      }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
+      "id": "n4b",
+      "name": "AI说一句（用找到的ID）",
+      "position": {
+        "x": 1330,
+        "y": -300
+      },
+      "actionType": "extended_chat:chat_with_agent",
+      "actionConfig": {
+        "message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n3"
+        },
+        "character_card_name": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "st1"
+        },
+        "chat_id": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+          "nodeId": "n2"
+        },
+        "timeout": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "300000"
+        },
+        "persist_turn": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        },
+        "hide_user_message": {
+          "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
+          "value": "true"
+        }
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "c0",
+      "sourceNodeId": "t1",
+      "targetNodeId": "st1",
+      "condition": "on_success"
+    },
+    {
+      "id": "c0b",
+      "sourceNodeId": "t2",
+      "targetNodeId": "st1",
+      "condition": "on_success"
+    },
+    {
+      "id": "c0a",
+      "sourceNodeId": "t0",
+      "targetNodeId": "st1",
+      "condition": "on_success"
+    },
+    {
+      "id": "c2",
+      "sourceNodeId": "st1",
+      "targetNodeId": "st2",
+      "condition": "on_success"
+    },
+    {
+      "id": "c3",
+      "sourceNodeId": "n5",
+      "targetNodeId": "g1",
+      "condition": "on_success"
+    },
+    {
+      "id": "c4",
+      "sourceNodeId": "g1",
+      "targetNodeId": "c1",
+      "condition": "on_success"
+    },
+    {
+      "id": "c5",
+      "sourceNodeId": "c1",
+      "targetNodeId": "g2",
+      "condition": "true"
+    },
+    {
+      "id": "c6",
+      "sourceNodeId": "g2",
+      "targetNodeId": "n8",
+      "condition": "on_success"
+    },
+    {
+      "id": "c7",
+      "sourceNodeId": "n3",
+      "targetNodeId": "n4",
+      "condition": "on_success"
+    },
+    {
+      "id": "c10",
+      "sourceNodeId": "g3",
+      "targetNodeId": "n4b",
+      "condition": "on_success"
+    },
+    {
+      "id": "c1t",
+      "sourceNodeId": "st2",
+      "targetNodeId": "n5",
+      "condition": "on_success"
+    },
+    {
+      "id": "c2t",
+      "sourceNodeId": "n8",
+      "targetNodeId": "n1",
+      "condition": "true"
+    },
+    {
+      "id": "c2f",
+      "sourceNodeId": "n8",
+      "targetNodeId": "n3",
+      "condition": "false"
+    },
+    {
+      "id": "c3t",
+      "sourceNodeId": "n1",
+      "targetNodeId": "n2",
+      "condition": "on_success"
+    },
+    {
+      "id": "c4t",
+      "sourceNodeId": "n2",
+      "targetNodeId": "n9",
+      "condition": "on_success"
+    },
+    {
+      "id": "c5t",
+      "sourceNodeId": "n9",
+      "targetNodeId": "g3",
+      "condition": "false"
+    },
+    {
+      "id": "c6t",
+      "sourceNodeId": "n4b",
+      "targetNodeId": "g4",
+      "condition": "on_success"
+    }
+  ],
+  "createdAt": 0,
+  "updatedAt": 0,
+  "enabled": true,
+  "lastExecutionTime": 0,
+  "lastExecutionStatus": "",
+  "totalExecutions": 0,
+  "successfulExecutions": 0,
+  "failedExecutions": 0
+}
