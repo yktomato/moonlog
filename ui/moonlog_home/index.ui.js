@@ -504,7 +504,7 @@ function Screen(ctx) {
     if (!isTodaySel) {
         symNote = UI.Row({ fillMaxWidth: true, verticalAlignment: "center", horizontalArrangement: "spaceBetween" }, [
             UI.Text({ text: inPeriodSel ? "这天在经期里" : "这天不在预测期", fontSize: 11, color: "#B0A9AD" }),
-            UI.Text({ text: "回今天", fontSize: 11, color: C_PERIOD, onClick: function () { setSelDay(null); } })
+            UI.Row({ onClick: function () { setSelDay(null); }, paddingHorizontal: 8, paddingVertical: 4 }, [UI.Text({ text: "回今天", fontSize: 11, color: C_PERIOD })])
         ]);
     } else if (!inPeriodSel) {
         symNote = UI.Row({ fillMaxWidth: true }, [UI.Text({ text: "这天不在预测期", fontSize: 11, color: "#B0A9AD" })]);
@@ -527,6 +527,7 @@ function Screen(ctx) {
             if (ctx.showToast) ctx.showToast("还没到，不能标");
             return;
         }
+        setSelDay(fmt(d));
         var nd = makeDialog(model, d, findRec(model.records, d));
         nd.mode = "period";
         setDlg(nd);
@@ -753,12 +754,12 @@ function Screen(ctx) {
         };
         if (dlg.mode === "daily") {
             dlgNode = UI.AlertDialog({
-                title: dTitle + "记一笔",
+                title: dTitle + "状态记录",
                 content: UI.Column({ fillMaxWidth: true, spacing: 10 }, [dlgRow("flow"), dlgRow("pain"), dlgRow("mood")]),
                 confirmText: "好了",
-                dismissText: "关了",
-                onConfirm: function () { setDlg(dlg.back || null); },
-                onDismiss: function () { setDlg(null); },
+                dismissText: "返回",
+                onConfirm: function () { setDlg(null); },
+                onDismiss: function () { setDlg(dlg.back || null); },
                 onDismissRequest: function () { setDlg(null); },
                 closeOnConfirm: true,
                 closeOnDismiss: true,
@@ -771,12 +772,9 @@ function Screen(ctx) {
                 content: UI.Column({ fillMaxWidth: true, spacing: 8 }, [
                     UI.Text({ text: dSum, fontSize: 12, color: C_SUB }),
                     UI.Row({ fillMaxWidth: true, horizontalArrangement: "end" }, [
-                        UI.Text({
-                            text: "记录这天的状态 →",
-                            fontSize: 12,
-                            color: C_PERIOD,
-                            onClick: function () { setDlg({ mode: "daily", date: dk, back: dlg }); }
-                        })
+                        UI.Row({ onClick: function () { setDlg({ mode: "daily", date: dk, back: dlg }); }, paddingHorizontal: 8, paddingVertical: 4 }, [
+                            UI.Text({ text: "记录这天的状态 →", fontSize: 12, color: C_PERIOD })
+                        ])
                     ])
                 ]),
                 confirmText: dlg.ok,
