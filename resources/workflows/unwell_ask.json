@@ -146,7 +146,7 @@
         },
         "timeout": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-          "value": "300000"
+          "value": "180"
         }
       }
     },
@@ -286,7 +286,7 @@
         },
         "timeout": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-          "value": "300000"
+          "value": "180"
         },
         "persist_turn": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
@@ -370,13 +370,13 @@
       "id": "c2t",
       "sourceNodeId": "n8",
       "targetNodeId": "n1",
-      "condition": "true"
+      "condition": "false"
     },
     {
       "id": "c2f",
       "sourceNodeId": "n8",
       "targetNodeId": "n3",
-      "condition": "false"
+      "condition": "true"
     },
     {
       "id": "c3t",
@@ -394,11 +394,17 @@
       "id": "c5t",
       "sourceNodeId": "n9",
       "targetNodeId": "g3",
-      "condition": "false"
+      "condition": "true"
     },
     {
       "id": "c6t",
       "sourceNodeId": "n4b",
+      "targetNodeId": "g4",
+      "condition": "on_success"
+    },
+    {
+      "id": "c11",
+      "sourceNodeId": "n4",
       "targetNodeId": "g4",
       "condition": "on_success"
     }
