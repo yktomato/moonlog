@@ -91,6 +91,8 @@ moonlog_selfcheck 输出七行，看最后一行：
 9. 装包之后工具报 Tool not found，先看 logcat 有没有 Skipped duplicated toolpkg container。同一个包名在 packages 目录下只认一个 toolpkg，装着旧版再装新版，新版会被静默跳过。删掉旧版再广播刷新就好。
 
 
+10. 工作流模板 json 里不能留运行时字段。从已建好的工作流导出再改，尾部常带 createdAt / updatedAt / lastExecutionTime / lastExecutionStatus / totalExecutions / successfulExecutions / failedExecutions，其中 lastExecutionStatus 是空字符串，导入时解析失败，表现就是“建不了”“模板加载失败”。只留 id / name / description / nodes / connections / enabled 这六项再导入。
+
 ## 完事
 
 配完之后用户只需要正常聊天。周期推算、提醒、日记记录都是自动的。
