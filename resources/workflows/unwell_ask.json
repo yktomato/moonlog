@@ -403,12 +403,5 @@
       "condition": "on_success"
     }
   ],
-  "createdAt": 0,
-  "updatedAt": 0,
-  "enabled": true,
-  "lastExecutionTime": 0,
-  "lastExecutionStatus": "",
-  "totalExecutions": 0,
-  "successfulExecutions": 0,
-  "failedExecutions": 0
+  "enabled": true
 }
