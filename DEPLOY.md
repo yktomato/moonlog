@@ -93,6 +93,11 @@ moonlog_selfcheck 输出七行，看最后一行：
 
 10. 工作流模板 json 里不能留运行时字段。从已建好的工作流导出再改，尾部常带 createdAt / updatedAt / lastExecutionTime / lastExecutionStatus / totalExecutions / successfulExecutions / failedExecutions，其中 lastExecutionStatus 是空字符串，导入时解析失败，表现就是“建不了”“模板加载失败”。只留 id / name / description / nodes / connections / enabled 这六项再导入。
 
+11. 条件节点 true/false 写反就是静默断头。工作流失败只报一句 Workflow execution failed，不带节点名也不带堆栈，界面上看不出红的是哪个节点。排查方法：用 workflow:get_workflow 拿 connections，逐条对 condition 和语义。每个条件节点必须有 true 和 false 两条出边，缺一条那条分支就永远走不到。
+12. chat_with_agent 之后必须显式连到 moonlog_guard commit。漏接的话前面照样跑，去重失效，同一天反复问同一件事。
+13. chat_with_agent 的 timeout 单位是秒，默认 180。填 300000 等于八十三小时，等于没有超时。填 180 以内。
+14. chat_with_agent 依赖 Operit 的 Chat service。工作流后台进程没连上时它直接报 Chat service not connected，表现是整个工作流 FAILED、前面节点全绿。判断方法：手动调 extended_chat:agent_status，返回 Chat service not connected 就是这条路走不通，别再怀疑连线。走不通时别硬用，改用别的方式提醒，或者干脆人工问。
+15. 一个角色只能对应一个会话。工作流指定角色卡后只能落到那一个 chat，如果那个 chat 正被主对话占用，两边抢同一条会话会自己套自己，表现是转很久然后 FAILED。要发消息就发到另一条空闲对话，别发用户正开着的这条。
 ## 完事
 
 配完之后用户只需要正常聊天。周期推算、提醒、日记记录都是自动的。
