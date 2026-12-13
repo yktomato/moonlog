@@ -432,7 +432,9 @@ function Screen(ctx) {
         setSelDay(nk === todayKey ? null : nk);
     }
     function onSym(key, val) {
-        var k = curKey;
+        onSymAt(curKey, key, val);
+    }
+    function onSymAt(k, key, val) {
         if (k > todayKey) {
             if (ctx.showToast) ctx.showToast("还没到那天");
             return;
@@ -525,7 +527,9 @@ function Screen(ctx) {
             if (ctx.showToast) ctx.showToast("还没到，不能标");
             return;
         }
-        setDlg(makeDialog(model, d, findRec(model.records, d)));
+        var nd = makeDialog(model, d, findRec(model.records, d));
+        nd.mode = "period";
+        setDlg(nd);
     }
     function onConfirm() {
         var cur = dlg;
@@ -710,18 +714,81 @@ function Screen(ctx) {
 
     var dlgNode = null;
     if (dlg) {
-        dlgNode = UI.AlertDialog({
-            title: dlg.title,
-            text: dlg.text,
-            confirmText: dlg.ok,
-            dismissText: "取消",
-            onConfirm: onConfirm,
-            onDismiss: onDismiss,
-            onDismissRequest: onDismiss,
-            closeOnConfirm: true,
-            closeOnDismiss: true,
-            closeOnDismissRequest: true
-        });
+        var dk = dlg.date;
+        var dsrc = (model.daily && model.daily[dk]) ? model.daily[dk] : {};
+        var dParts = [];
+        if (dsrc.flow) dParts.push("血量" + SYM.flow.txt[dsrc.flow]);
+        if (dsrc.pain) dParts.push("疼痛" + SYM.pain.txt[dsrc.pain]);
+        if (dsrc.mood) dParts.push("心情" + SYM.mood.txt[dsrc.mood]);
+        var dSum = dParts.length ? ("这天记的：" + dParts.join("、")) : "这天还没记";
+        var dTitle = Number(dk.slice(5, 7)) + "月" + Number(dk.slice(8, 10)) + "日";
+        var dlgRow = function (key) {
+            var cfg = SYM[key];
+            var sel = dsrc[key] || 0;
+            var order2 = (key === "mood") ? [3, 2, 1] : [1, 2, 3];
+            var cells2 = [];
+            for (var q = 0; q < order2.length; q++) {
+                var sv = order2[q];
+                var on2 = (sel === sv);
+                cells2.push(UI.Row({
+                    weight: 1,
+                    height: 32,
+                    background: on2 ? cfg.bg[sv] : "#F6F1F3",
+                    backgroundShape: { type: "rounded", cornerRadius: 10 },
+                    horizontalArrangement: "center",
+                    verticalAlignment: "center",
+                    onClick: (function (k3, s3) { return function () { onSymAt(dk, k3, s3); }; })(key, sv),
+                    content: [UI.Text({
+                        text: cfg.txt[sv],
+                        fontSize: 13,
+                        fontWeight: on2 ? "bold" : "normal",
+                        color: on2 ? cfg.fg[sv] : "#8A8388"
+                    })]
+                }));
+            }
+            return UI.Column({ fillMaxWidth: true, spacing: 5 }, [
+                UI.Text({ text: cfg.title, fontSize: 12, color: C_TEXT }),
+                UI.Row({ fillMaxWidth: true, spacing: 8 }, cells2)
+            ]);
+        };
+        if (dlg.mode === "daily") {
+            dlgNode = UI.AlertDialog({
+                title: dTitle + "记一笔",
+                content: UI.Column({ fillMaxWidth: true, spacing: 10 }, [dlgRow("flow"), dlgRow("pain"), dlgRow("mood")]),
+                confirmText: "好了",
+                dismissText: "关了",
+                onConfirm: function () { setDlg(dlg.back || null); },
+                onDismiss: function () { setDlg(null); },
+                onDismissRequest: function () { setDlg(null); },
+                closeOnConfirm: true,
+                closeOnDismiss: true,
+                closeOnDismissRequest: true
+            });
+        } else {
+            dlgNode = UI.AlertDialog({
+                title: dlg.title,
+                text: dlg.text,
+                content: UI.Column({ fillMaxWidth: true, spacing: 8 }, [
+                    UI.Text({ text: dSum, fontSize: 12, color: C_SUB }),
+                    UI.Row({ fillMaxWidth: true, horizontalArrangement: "end" }, [
+                        UI.Text({
+                            text: "记录这天的状态 →",
+                            fontSize: 12,
+                            color: C_PERIOD,
+                            onClick: function () { setDlg({ mode: "daily", date: dk, back: dlg }); }
+                        })
+                    ])
+                ]),
+                confirmText: dlg.ok,
+                dismissText: "取消",
+                onConfirm: onConfirm,
+                onDismiss: onDismiss,
+                onDismissRequest: onDismiss,
+                closeOnConfirm: true,
+                closeOnDismiss: true,
+                closeOnDismissRequest: true
+            });
+        }
     }
 
     return UI.Box({
