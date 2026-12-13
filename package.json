@@ -1,9 +1,9 @@
 {
   "name": "moonlog",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Period log for Operit ToolPkg",
   "scripts": {
-    "check": "node --check main.js"
+    "check": "node --check main.js && node --check packages/moonlog_tools.js && node --check ui/moonlog_home/index.ui.js"
   }
 }
