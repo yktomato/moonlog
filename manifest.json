@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "toolpkg_id": "moonlog",
+  "version": "0.2.0",
+  "author": [
+    "yktomato"
+  ],
+  "main": "main.js",
+  "name": "moonlog",
+  "display_name": {
+    "zh": "月相",
+    "en": "Moonlog"
+  },
+  "description": {
+    "zh": "经期记录，像记月相一样。只存在本机，不上传。",
+    "en": "Period tracking, kept like moon phases. Local only."
+  },
+  "category": "LIFE",
+  "enabled_by_default": true,
+  "subpackages": [
+    {
+      "id": "moonlog_tools",
+      "entry": "packages/moonlog_tools.js",
+      "enabled_by_default": true,
+      "display_name": {
+        "zh": "月相·工具",
+        "en": "Moonlog Tools"
+      },
+      "description": {
+        "zh": "读写周期数据，记今天来了，算出当前阶段和预计下次。",
+        "en": "Read/write cycle data, mark a start, compute phase."
+      }
+    }
+  ],
+  "resources": [],
+  "workflow_templates": []
+}
