@@ -83,6 +83,8 @@ var BASE_DIR = "/sdcard/Download/Operit/plugins/moonlog/";
 var STATE_PATH = BASE_DIR + "state.json";
 var LOG_PATH = BASE_DIR + "log.json";
 var DAILY_PATH = BASE_DIR + "daily.json";
+var RECORDS_PATH = BASE_DIR + "records.json";
+var OLD_RECORDS_PATH = "/sdcard/Download/periods/records.json";
 var FLOW_TXT = ["", "少", "中", "多"];
 var PAIN_TXT = ["", "轻", "中", "重"];
 var MOOD_TXT = ["", "差", "一般", "好"];
@@ -94,18 +96,23 @@ function todayStr() { return fmt(new Date()); }
 function toDate(s) { var p = String(s).split("-"); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
 function addDays(s, n) { var d = toDate(s); d.setDate(d.getDate() + n); return fmt(d); }
 function daysBetween(a, b) { return Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86400000); }
-async function readJson(path, fallback) {
+async function readJsonInfo(path, fallback) {
     try {
         var raw = await Tools.Files.read(path);
         var c = typeof raw === "string" ? raw : (raw && (raw.content || (raw.data && raw.data.content))) || "";
         if (Array.isArray(c)) c = c[0] || "";
         c = String(c).trim();
-        if (!c) return fallback;
+        if (!c) return { ok: false, v: fallback };
         var v = JSON.parse(c);
-        return (v === null || v === undefined) ? fallback : v;
+        if (v === null || v === undefined) return { ok: false, v: fallback };
+        return { ok: true, v: v };
     } catch (e) {
-        return fallback;
+        return { ok: false, v: fallback };
     }
+}
+async function readJson(path, fallback) {
+    var r = await readJsonInfo(path, fallback);
+    return r.v;
 }
 async function writeJson(path, obj) {
     try { await Tools.Files.mkdir(BASE_DIR, true); } catch (e) {}
@@ -124,58 +131,126 @@ function dayFeeling(d) {
     if (d && d.mood) out.push("心情" + MOOD_TXT[lvlOf(d.mood)]);
     return out;
 }
-function computeStatus(st, log) {
-    var starts = ((log && log.starts) || []).slice().sort();
-    var cycle = Number(st && st.cycleLength) || 28;
-    var len = Number(st && st.periodLength) || 5;
-    var today = todayStr();
-    var out = { lastStart: "", nextStart: "", dayIndex: 0, cycle: cycle, periodLength: len, phase: "还没记过", hint: "点一下「今天来了」就开始记" };
-    if (!starts.length) return out;
-    var last = starts[starts.length - 1];
-    var idx = daysBetween(last, today) + 1;
-    out.lastStart = last;
-    out.nextStart = addDays(last, cycle);
-    out.dayIndex = idx;
-    if (idx >= 1 && idx <= len) {
-        out.phase = "经期第 " + idx + " 天";
-        out.hint = "还有 " + (len - idx + 1) + " 天结束";
-    } else if (idx > len) {
-        out.phase = "结束后第 " + (idx - len) + " 天";
-        out.hint = "距下次 " + Math.max(0, daysBetween(today, out.nextStart)) + " 天";
+function isDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")); }
+function normRecs(recs, log) {
+    var src = [];
+    if (recs && Array.isArray(recs.records)) src = recs.records;
+    else if (Array.isArray(recs)) src = recs;
+    var out = [];
+    var i, j, s, e, dup;
+    for (i = 0; i < src.length; i++) {
+        var r = src[i] || {};
+        s = String(r.start || r.s || "").trim();
+        if (!isDate(s)) continue;
+        e = String(r.end || r.e || "").trim();
+        if (!isDate(e) || e < s) e = "";
+        dup = false;
+        for (j = 0; j < out.length; j++) if (out[j].start === s) dup = true;
+        if (dup) continue;
+        out.push({ start: s, end: e });
+    }
+    var starts = (log && Array.isArray(log.starts)) ? log.starts : [];
+    for (i = 0; i < starts.length; i++) {
+        s = String(starts[i] || "").trim();
+        if (!isDate(s)) continue;
+        dup = false;
+        for (j = 0; j < out.length; j++) if (out[j].start === s) dup = true;
+        if (!dup) out.push({ start: s, end: "" });
+    }
+    out.sort(function (a, b) { return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
+    return out;
+}
+async function loadCycle() {
+    var st = (await readJson(STATE_PATH, DEFAULT_STATE));
+    if (!st || typeof st !== "object" || Array.isArray(st)) st = DEFAULT_STATE;
+    var log = (await readJson(LOG_PATH, DEFAULT_LOG));
+    if (!log || typeof log !== "object" || Array.isArray(log)) log = DEFAULT_LOG;
+    var ri = await readJsonInfo(RECORDS_PATH, null);
+    var li = await readJsonInfo(LOG_PATH, null);
+    var oi = { ok: false, v: null };
+    var recs = [];
+    if (ri.ok) {
+        recs = normRecs(ri.v, log);
     } else {
+        // records.json 不存在时才回退旧目录，避免旧文件盖住新写入
+        oi = await readJsonInfo(OLD_RECORDS_PATH, null);
+        if (oi.ok) recs = normRecs(oi.v, log);
+        else recs = normRecs(null, log);
+    }
+    return { st: st, log: log, recs: recs, files: { records: ri.ok, log: li.ok, old: oi.ok } };
+}
+function computeStatus(st, recs) {
+    var cycle = Number(st && st.cycleLength) || 28;
+    var defLen = Number(st && st.periodLength) || 5;
+    var today = todayStr();
+    var out = { lastStart: "", lastEnd: "", nextStart: "", dayIndex: 0, cycle: cycle, periodLength: defLen, phase: "还没记过", hint: "点一下「今天来了」就开始记" };
+    if (!recs || !recs.length) return out;
+    var last = recs[recs.length - 1];
+    var len = defLen;
+    if (last.end) {
+        var real = daysBetween(last.start, last.end) + 1;
+        if (real >= 1 && real <= 15) len = real;
+    }
+    out.lastStart = last.start;
+    out.lastEnd = last.end || "";
+    out.periodLength = len;
+    out.nextStart = addDays(last.start, cycle);
+    var idx = daysBetween(last.start, today) + 1;
+    out.dayIndex = idx;
+    var endRef = last.end || addDays(last.start, len - 1);
+    var endIdx = daysBetween(last.start, endRef) + 1;
+    if (idx < 1) {
         out.phase = "记的日子比今天还晚";
         out.hint = "看看日期对不对";
+    } else if (idx <= endIdx) {
+        out.phase = "经期第 " + idx + " 天";
+        out.hint = "还有 " + (endIdx - idx + 1) + " 天结束";
+    } else {
+        out.phase = "结束后第 " + (idx - endIdx) + " 天";
+        out.hint = "距下次 " + Math.max(0, daysBetween(today, out.nextStart)) + " 天";
     }
     return out;
 }
-exports.moonlog_status = async function (params) {
-    var st = await readJson(STATE_PATH, DEFAULT_STATE);
-    var log = await readJson(LOG_PATH, DEFAULT_LOG);
-    var s = computeStatus(st, log);
-    var daily = await readJson(DAILY_PATH, {});
-    if (!daily || typeof daily !== "object" || Array.isArray(daily)) daily = {};
-    var feel = dayFeeling(daily[todayStr()]);
+async function statusText(withFeel) {
+    var c = await loadCycle();
+    var s = computeStatus(c.st, c.recs);
     var lines = [
         "今天 " + todayStr(),
         "状态：" + s.phase,
         s.hint ? "" + s.hint : "",
-        "上次开始：" + (s.lastStart || "无"),
+        "上次开始：" + (s.lastStart ? (s.lastStart + (s.lastEnd ? "（到 " + s.lastEnd + "）" : "")) : "无"),
         "预计下次：" + (s.nextStart || "无"),
-        "周期 " + s.cycle + " 天，经期 " + s.periodLength + " 天",
-        feel.length ? "今天感觉：" + feel.join("、") : "今天感觉：还没记"
+        "周期 " + s.cycle + " 天，经期 " + s.periodLength + " 天"
     ];
+    if (withFeel) {
+        var daily = await readJson(DAILY_PATH, {});
+        if (!daily || typeof daily !== "object" || Array.isArray(daily)) daily = {};
+        var feel = dayFeeling(daily[todayStr()]);
+        lines.push(feel.length ? "今天感觉：" + feel.join("、") : "今天感觉：还没记");
+    }
     return lines.filter(function (x) { return !!x; }).join("\n");
-};
+}
+exports.moonlog_status = async function (params) { return await statusText(true); };
+exports.moonlog_cycle = async function (params) { return await statusText(false); };
 exports.moonlog_mark = async function (params) {
     var date = (params && params.date) ? String(params.date).trim() : todayStr();
-    var log = await readJson(LOG_PATH, DEFAULT_LOG);
+    if (!isDate(date)) return "日期格式不对，要 YYYY-MM-DD";
+    var c = await loadCycle();
+    var log = c.log;
     if (!Array.isArray(log.starts)) log.starts = [];
     if (log.starts.indexOf(date) < 0) log.starts.push(date);
     log.starts.sort();
     await writeJson(LOG_PATH, log);
-    var st = await readJson(STATE_PATH, DEFAULT_STATE);
+    // records.json 是统一事实源，mark 也往里写，别只写 log.json
+    var recs = c.recs.slice();
+    var hit = false;
+    for (var i = 0; i < recs.length; i++) if (recs[i].start === date) hit = true;
+    if (!hit) recs.push({ start: date, end: "" });
+    recs = normRecs({ records: recs }, null);
+    await writeJson(RECORDS_PATH, { records: recs });
+    var st = c.st;
     await writeJson(STATE_PATH, st);
-    return "记下了：" + date + " 开始";
+    return "记下了：" + date + " 开始。现在共 " + recs.length + " 条记录";
 };
 exports.moonlog_daily_set = async function (params) {
     var date = (params && params.date) ? String(params.date).trim() : todayStr();
@@ -314,22 +389,30 @@ exports.moonlog_setup = async function (params) {
 exports.moonlog_selfcheck = async function (params) {
     var cfg = await readJson(CONFIG_PATH, {});
     if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) cfg = {};
-    var st = await readJson(STATE_PATH, DEFAULT_STATE);
-    var log = await readJson(LOG_PATH, DEFAULT_LOG);
-    var s = computeStatus(st, log);
+    var c = await loadCycle();
+    var s = computeStatus(c.st, c.recs);
     var daily = await readJson(DAILY_PATH, {});
     if (!daily || typeof daily !== "object" || Array.isArray(daily)) daily = {};
     var keys = Object.keys(daily);
+    var cfgOk = !!((cfg.chat_id || cfg.chat_title) && cfg.character_card_name);
+    var dataOk = c.recs.length > 0 && !!s.lastStart && !!s.nextStart;
+    var src = c.files.records ? "records.json 有 " + c.recs.length + " 条"
+        : (c.files.old ? "records.json 没有，回退读到旧目录 /sdcard/Download/periods/records.json（" + c.recs.length + " 条）"
+            : "records.json 和旧目录都没有，记录 0 条");
+    var concl;
+    if (!cfgOk) concl = "配置不全，工作流会发不出去，先跑 moonlog_setup";
+    else if (!dataOk) concl = "配置齐但没有周期记录，status 只会显示「还没记过」，先跑 moonlog_mark";
+    else concl = "配置齐、数据能算出来（上次 " + s.lastStart + "，预计下次 " + s.nextStart + "），工作流可以跑";
     var lines = [
         "【月相 自检】",
         "数据目录：" + BASE_DIR,
         "1 配置 chat_id：" + (cfg.chat_id ? "有 " + String(cfg.chat_id) : "空"),
         "2 配置角色卡名：" + (cfg.character_card_name ? String(cfg.character_card_name) : "空"),
         "3 配置对话名：" + (cfg.chat_title ? String(cfg.chat_title) : "空"),
-        "4 周期：" + s.phase + "｜上次 " + (s.lastStart || "无") + "｜预计下次 " + (s.nextStart || "无"),
-        "5 日记条数：" + keys.length,
+        "4 数据文件：" + src + "；log.json " + (c.files.log ? "在" : "不在") + "；daily.json " + keys.length + " 天",
+        "5 周期：" + s.phase + "｜上次 " + (s.lastStart || "无") + (s.lastEnd ? "（到 " + s.lastEnd + "）" : "") + "｜预计下次 " + (s.nextStart || "无"),
         "6 今天感觉：" + (dayFeeling(daily[todayStr()]).join("、") || "还没记"),
-        "7 结论：" + ((cfg.chat_id || cfg.chat_title) && cfg.character_card_name ? "工作流可以跑" : "配置不全，工作流会发不出去，先跑 moonlog_setup")
+        "7 结论：" + concl
     ];
     return lines.join("\n");
 };
