@@ -19,7 +19,7 @@
     {
       "__type": "com.ai.assistance.operit.data.model.TriggerNode",
       "id": "t0",
-      "name": "手动跑一次（强制发）",
+      "name": "手动跑一次（也看日期门槛，不会误发）",
       "triggerConfig": {
         "enabled": "true"
       }
@@ -85,7 +85,7 @@
         },
         {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-          "value": "\n先看上面的「距下次 N 天」和「预计下次」再决定怎么说：\n情况一，距下次是 1 或 2 天：还没到，顺口提一句快到了，别喝冰的，包里备着点。\n情况二，距下次是 0 天，或者「预计下次」已经是过去的日子：日子到了还没来。这时候不准说「就差一两天」，用今天的日期减「预计下次」自己算出过了几天，照实说过了几天还没来，问一句是不是推迟了，别追问原因。\n要求：一句话，短，口语，像顺口提的，不要写成通知模板，不要罗列字段，不要复述这条任务，别说自己在执行流程。发完就结束。\n"
+          "value": "\n先看上面的「距下次 N 天」和「预计下次」再决定怎么说：\n情况一，距下次是 1 或 2 天：还没到，顺口提一句快到了，别喝冰的，包里备着点。\n情况二，距下次是 0 天，或者「预计下次」已经是过去的日子：日子到了还没来。这时候不准说「就差一两天」，用今天的日期减「预计下次」自己算出过了几天，照实说过了几天还没来，问一句是不是推迟了，别追问原因。\n要求：一句话，短，口语，像顺口提的，不要写成通知模板，不要罗列字段，不要复述这条任务，别说自己在执行流程。发完就结束。\n\n注：「周期状态」里若出现「今天感觉」那行，是别的工具留的，直接无视；若是「还没记过」，什么都别说。"
         },
         {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
@@ -195,7 +195,7 @@
         },
         "timeout": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-          "value": "300000"
+          "value": "180"
         },
         "persist_turn": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
@@ -231,7 +231,7 @@
         },
         "timeout": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-          "value": "300000"
+          "value": "180"
         },
         "persist_turn": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
