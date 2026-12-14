@@ -339,7 +339,7 @@
     {
       "id": "c5",
       "sourceNodeId": "c1",
-      "targetNodeId": "g2",
+      "targetNodeId": "n3",
       "condition": "true"
     },
     {
@@ -351,7 +351,7 @@
     {
       "id": "c7",
       "sourceNodeId": "n3",
-      "targetNodeId": "n4",
+      "targetNodeId": "g2",
       "condition": "on_success"
     },
     {
@@ -370,13 +370,13 @@
       "id": "c2t",
       "sourceNodeId": "n8",
       "targetNodeId": "n1",
-      "condition": "false"
+      "condition": "true"
     },
     {
       "id": "c2f",
       "sourceNodeId": "n8",
-      "targetNodeId": "n3",
-      "condition": "true"
+      "targetNodeId": "n4",
+      "condition": "false"
     },
     {
       "id": "c3t",
@@ -394,7 +394,7 @@
       "id": "c5t",
       "sourceNodeId": "n9",
       "targetNodeId": "g3",
-      "condition": "true"
+      "condition": "false"
     },
     {
       "id": "c6t",
