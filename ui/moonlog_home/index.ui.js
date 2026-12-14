@@ -97,7 +97,8 @@ async function loadModel() {
     var len = Number(cfg && cfg.periodLength) || 6;
     var records = null;
     var needSave = false;
-    if (rec && Array.isArray(rec.records)) {
+    var haveRec = !!(rec && Array.isArray(rec.records));
+    if (haveRec) {
         records = cleanRecords(rec.records);
     } else {
         var old = await readJson(OLD_REC_PATH, null);
@@ -108,22 +109,24 @@ async function loadModel() {
         }
         needSave = true;
     }
-    var log = await readJson(LOG_PATH, { starts: [] });
-    var starts = (log && Array.isArray(log.starts)) ? log.starts.slice().sort() : [];
-    var todayK = fmt(todayDate());
-    for (var i = 0; i < starts.length; i++) {
-        var sk = String(starts[i] || "").trim();
-        if (sk.length !== 10) continue;
-        var covered = false;
-        for (var j = 0; j < records.length; j++) {
-            if (sk >= records[j].start && sk <= records[j].end) { covered = true; break; }
+    if (!haveRec) {
+        var log = await readJson(LOG_PATH, { starts: [] });
+        var starts = (log && Array.isArray(log.starts)) ? log.starts.slice().sort() : [];
+        var todayK = fmt(todayDate());
+        for (var i = 0; i < starts.length; i++) {
+            var sk = String(starts[i] || "").trim();
+            if (sk.length !== 10) continue;
+            var covered = false;
+            for (var j = 0; j < records.length; j++) {
+                if (sk >= records[j].start && sk <= records[j].end) { covered = true; break; }
+            }
+            if (covered) continue;
+            var ek = addStr(sk, len - 1);
+            if (ek > todayK) ek = todayK;
+            if (ek < sk) ek = sk;
+            records.push({ start: sk, end: ek });
+            needSave = true;
         }
-        if (covered) continue;
-        var ek = addStr(sk, len - 1);
-        if (ek > todayK) ek = todayK;
-        if (ek < sk) ek = sk;
-        records.push({ start: sk, end: ek });
-        needSave = true;
     }
     records = cleanRecords(records);
     if (needSave) {
