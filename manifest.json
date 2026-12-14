@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "toolpkg_id": "moonlog",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "author": [
     "yktomato"
   ],
@@ -12,8 +12,8 @@
     "en": "Moonlog"
   },
   "description": {
-    "zh": "经期记录，像记月相一样。只存在本机，不上传。",
-    "en": "Period tracking, kept like moon phases. Local only."
+    "zh": "经期记录，像记月相一样。数据只写在这台手机上，本包不联网、不要账号、不上传。只有配了「提醒」工作流时，才会把当前阶段、距下次几天这几个数字交给你的 AI 说一句——那一句按你自己对话的模型设置走，用云端模型就会经过云端。",
+    "en": "Period tracking, kept like moon phases. Data is written on this phone only; this package does not go online, needs no account, uploads nothing. Only when a reminder workflow is enabled does it pass a few numbers (current phase, days until next) to your assistant to phrase one line - that turn follows your own chat settings and may go through a cloud model."
   },
   "category": "LIFE",
   "enabled_by_default": true,
