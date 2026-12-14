@@ -78,13 +78,17 @@ moonlog_selfcheck 输出七行，看最后一行：
 三项都是纯字符串，不要嵌套对象，不要数组。写完再跑一次 moonlog_selfcheck 确认。
 
 
+## 数据在哪、怎么清
+都在 `/sdcard/Download/Operit/plugins/moonlog/`：`state.json` 周期与经期天数、`records.json` 每段经期（**唯一事实源**）、`log.json` 开始日副本、`daily.json` 每天三项、`mark.json` 去重用、`config.json` 对话与角色卡。
+要清空：整个目录删掉即可；只想清掉周期记录：删 `records.json`（`log.json` 留着也没事，只在 `records.json` 不存在时才被当旧数据读）。
+提醒频率：`period_remind` 每天 10:00 看一次，离下次 ≤2 天或已过期才出声，过期后每天一句直到记了新的一段；一段记录都没有时静默。
 ## 坑清单
 
 1. 参数别透传工具返回值。所有字符串参数最后必须是干净的字面量，不是 JSON 文本，不是带引号的字符串。
 2. RUNNING 锁。同一个工作流正在跑时再点运行会被拒，锁最长 5 分钟自己解。别连点。
 3. 角色卡名为空就不发消息。这是故意设计，防止用错人格发出去，不是 bug。
 4. chat_id 和 chat_title 都空则静默。工作流会跑完但一句话不发，看着像坏了，其实是没配。
-5. 删数据目录等于清空全部记录。经期、日记、配置都在里面，删之前先确认。
+5. 删数据目录等于清空全部记录。经期、日记、配置都在里面，删之前先确认。只想清周期记录就只删 records.json。
 6. content delete 会连文件一起删。只想删某个字段的话别用它。
 7. /sdcard 上不能 git init。要版本管理就把源文件放 /home 下再建仓库。
 8. 工作流里的工具参数优先用 StaticValue。拿 NodeReference 去接动态值，部分节点会取不到。
