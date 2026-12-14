@@ -1,9 +1,9 @@
 # moonlog 月相
-记经期的 Operit 包。数据只在手机本地，不联网、不要账号、没有上传。
+记经期的 Operit 包。数据只写在这台手机上，本包自己不联网、不要账号、不上传。只有你启用「提醒」工作流时，才会把「当前阶段、距下次几天」这几个数字拼进提示词交给你的 AI 说一句——那一句的对话内容按你自己对话的设置走，用云端模型的话会经过云端。
 工作流会自动挑时候问一句，需要先告诉它「发到哪条对话、用哪张角色卡」。
 
 ## 三步上手
-1. 把 `moonlog-0.4.2.toolpkg` 发给 Operit，导入，重启一次包列表。
+1. 把 `moonlog-0.4.3.toolpkg` 发给 Operit，导入，重启一次包列表。
 2. 对你的 AI 说一句：「照 DEPLOY.md 把月相配好」。它会自己查对话 ID、角色卡名，写进配置，再跑一遍自检。
 3. 自检最后一行写「工作流可以跑」就完事了。想手动看一眼：打开侧栏「月相」。
 
@@ -31,6 +31,9 @@
 - 离下次不到两天，提一句别喝冰的、包里备着点
 - 日子到了还没来，照实说过了几天、问一句是不是推迟了，不追问原因
 - 其余时间不出声
+- 日子过了还没来，往后每天都会照实说一句过了几天，直到你记下新的一段为止
+- 一段都还没记过时它不出声（算不出日子），先 `moonlog_mark` 记一次
+- 「手动跑一次」也走同一个日期门槛，日子没到不会发，别当成坏了
 
 两个模板共用的几点：
 - 不写死任何人的对话。ID 从 `config.json` 读，没配就按对话名去搜，都找不到就安静结束，不会自己新开一条空对话
@@ -49,7 +52,7 @@
 都在 `/sdcard/Download/Operit/plugins/moonlog/`：
 - `state.json` 周期天数、经期天数
 - `records.json` 每段经期的开始和结束
-- `log.json` 所有开始日，方便别的脚本读
+- `log.json` 所有开始日的扁平列表，给别的脚本看的副本，**不是准的**；`records.json` 才是唯一事实源，要删要改都改它，`mark` 和界面都会两边一起写
 - `daily.json` 每天的血量、疼痛、心情
 - `mark.json` 最近一次问过的是哪天的哪份记录（自动生成）
 - `config.json` 角色卡名、要发到哪条对话
@@ -70,12 +73,13 @@
 ## 打包
 仓库里没有现成脚本也能打：toolpkg 就是一个 zip，把 `manifest.json` `main.js` `packages/` `resources/` `ui/` 打进去改名就行。
 ```
-python3 -c "import zipfile,os;z=zipfile.ZipFile('moonlog-0.4.2.toolpkg','w',zipfile.ZIP_DEFLATED);[z.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f))) for r,d,fs in os.walk('.') for f in fs if '.toolpkg' not in f]"
+python3 -c "import zipfile,os;z=zipfile.ZipFile('moonlog-0.4.3.toolpkg','w',zipfile.ZIP_DEFLATED);[z.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f))) for r,d,fs in os.walk('.') for f in fs if '.toolpkg' not in f]"
 ```
 装进 Operit：拷到 `Android/data/com.ai.assistance.operit/files/packages/`，`chmod 660`，再发广播 `com.ai.assistance.operit.DEBUG_REFRESH_PACKAGES`。
 注意 `/sdcard` 上不能直接 `git init`，版本库放 ext4 的目录里。
 
 ## 版本
+- 0.4.3 修市场退修：`records.json` 定为唯一事实源，`moonlog_mark` 改成两边一起写（以前只写 `log.json`）；旧目录 `periods/records.json` 只在 `records.json` 不存在时才回退，不会再盖住新写入；经期天数按记录里的结束日算，不再写死；`moonlog_selfcheck` 改成能验证的结论（配置齐 + 真算得出日期），没记过时直接提示先 `moonlog_mark`，并多列一行数据文件情况；模板连线修了几处 true/false 接反和顺序错位；chat_with_agent 超时从 300000 改成 180 秒；描述里「只存在本机、不上传」改成说清楚哪一步会交给 AI
 - 0.4.2 配置收成三项一次写；新增 `moonlog_setup` 和 `moonlog_selfcheck`；角色卡读不到时不再回落成「Operit」（会误发到别人人格）；README 和模板描述里的写死对话名全部拿掉；补 DEPLOY.md
 - 0.4.1 读对话名改成走 `mode=get_title`，不再依赖新加的参数（老的插件运行时只认老参数，加了 key 传不进去）
 - 0.4.0 卡片里能直接填角色卡名和对话标题；两个模板改成按填的对话名找对话，找不到就安静结束，不再新开一条空的
