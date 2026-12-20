@@ -3,7 +3,7 @@
 工作流会自动挑时候问一句，需要先告诉它「发到哪条对话、用哪张角色卡」。
 
 ## 三步上手
-1. 把 `moonlog-0.4.3.toolpkg` 发给 Operit，导入，重启一次包列表。
+1. 把 `moonlog-0.4.5.toolpkg` 发给 Operit，导入，重启一次包列表。
 2. 对你的 AI 说一句：「照 DEPLOY.md 把月相配好」。它会自己查对话 ID、角色卡名，写进配置，再跑一遍自检。
 3. 自检最后一行写「工作流可以跑」就完事了。想手动看一眼：打开侧栏「月相」。
 
@@ -73,7 +73,7 @@
 ## 打包
 仓库里没有现成脚本也能打：toolpkg 就是一个 zip，把 `manifest.json` `main.js` `packages/` `resources/` `ui/` 打进去改名就行。
 ```
-python3 -c "import zipfile,os;z=zipfile.ZipFile('moonlog-0.4.3.toolpkg','w',zipfile.ZIP_DEFLATED);[z.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f))) for r,d,fs in os.walk('.') for f in fs if '.toolpkg' not in f]"
+python3 -c "import zipfile,os;z=zipfile.ZipFile('moonlog-0.4.5.toolpkg','w',zipfile.ZIP_DEFLATED);[z.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f))) for r,d,fs in os.walk('.') for f in fs if '.toolpkg' not in f]"
 ```
 装进 Operit：拷到 `Android/data/com.ai.assistance.operit/files/packages/`，`chmod 660`，再发广播 `com.ai.assistance.operit.DEBUG_REFRESH_PACKAGES`。
 注意 `/sdcard` 上不能直接 `git init`，版本库放 ext4 的目录里。

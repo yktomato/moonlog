@@ -270,8 +270,7 @@ exports.moonlog_daily_set = async function (params) {
     }
     if (cur.flow || cur.pain || cur.mood) daily[date] = cur;
     else delete daily[date];
-    var all = Object.keys(daily).sort();
-    while (all.length > 400) delete daily[all.shift()];
+    // 不设条数上限，旧记录一律保留
     await writeJson(DAILY_PATH, daily);
     var f = dayFeeling(daily[date]);
     return "记下了 " + date + "：" + (f.length ? f.join("、") : "都清空了");

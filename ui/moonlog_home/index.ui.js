@@ -50,24 +50,34 @@ function cleanRecords(list) {
     if (!Array.isArray(list)) return out;
     for (var i = 0; i < list.length; i++) {
         var r = list[i];
-        if (!r || !r.start || !r.end) continue;
+        if (!r || !r.start) continue;
         var s = String(r.start).trim();
-        var e = String(r.end).trim();
-        if (s.length !== 10 || e.length !== 10) continue;
-        if (s > e) { var tmp = s; s = e; e = tmp; }
+        var e = (r.end === undefined || r.end === null) ? "" : String(r.end).trim();
+        if (s.length !== 10) continue;
+        if (e.length !== 10) e = "";
+        if (e && s > e) { var tmp = s; s = e; e = tmp; }
         out.push({ start: s, end: e });
     }
     out.sort(function (a, b) {
         if (a.start !== b.start) return a.start < b.start ? -1 : 1;
-        return a.end < b.end ? -1 : 1;
+        var ae = a.end || "9999-12-31", be = b.end || "9999-12-31";
+        return ae < be ? -1 : (ae > be ? 1 : 0);
     });
     var merged = [];
+    var todayK = fmt(todayDate());
     for (var k = 0; k < out.length; k++) {
         var cur = out[k];
         if (!merged.length) { merged.push({ start: cur.start, end: cur.end }); continue; }
         var last = merged[merged.length - 1];
-        if (cur.start <= addStr(last.end, 1)) {
-            if (cur.end > last.end) last.end = cur.end;
+        var lastEnd = last.end || (todayK > last.start ? todayK : last.start);
+        if (cur.start <= addStr(lastEnd, 1)) {
+            if (!last.end) {
+                if (cur.end && cur.end > todayK) last.end = cur.end;
+            } else if (!cur.end) {
+                last.end = "";
+            } else if (cur.end > last.end) {
+                last.end = cur.end;
+            }
         } else {
             merged.push({ start: cur.start, end: cur.end });
         }
@@ -118,7 +128,7 @@ async function loadModel() {
             if (sk.length !== 10) continue;
             var covered = false;
             for (var j = 0; j < records.length; j++) {
-                if (sk >= records[j].start && sk <= records[j].end) { covered = true; break; }
+                if (sk >= records[j].start && sk <= (records[j].end || todayK)) { covered = true; break; }
             }
             if (covered) continue;
             var ek = addStr(sk, len - 1);
@@ -176,7 +186,7 @@ function calc(model) {
     var a = cleanRecords(model.records);
     var recs = [];
     for (var i = 0; i < a.length; i++) {
-        recs.push({ start: a[i].start, end: a[i].end, s: toDate(a[i].start), e: toDate(a[i].end) });
+        recs.push({ start: a[i].start, end: a[i].end, s: toDate(a[i].start), e: toDate(a[i].end || fmt(today)) });
     }
     var cycle = Number(model.cycle) || 28;
     var len = Number(model.len) || 6;
@@ -242,7 +252,7 @@ function statusLine(model, cal) {
     for (i = 0; i < cal.recs.length; i++) {
         var r = cal.recs[i];
         if (t >= r.s.getTime() && t <= r.e.getTime()) {
-            return { big: "今天经期第 " + (diffDays(t, r.s) + 1) + " 天", small: "这段 " + r.start + " 到 " + r.end };
+            return { big: "今天经期第 " + (diffDays(t, r.s) + 1) + " 天", small: r.end ? ("这段 " + r.start + " 到 " + r.end) : ("从 " + r.start + " 开始，还没记结束") };
         }
     }
     if (cal.ovuD && t === cal.ovuD.getTime()) return { big: "今天排卵日", small: "预计 " + fmt(cal.ovuD) };
@@ -266,14 +276,17 @@ function findRec(records, d) {
     var k = fmt(d);
     for (var i = 0; i < records.length; i++) {
         var r = records[i];
-        if (k >= r.start && k <= r.end) {
-            return { i: i, r: r, pos: (k === r.start) ? "start" : ((k === r.end) ? "end" : "mid") };
+        var ek = r.end || fmt(todayDate());
+        if (k >= r.start && k <= ek) {
+            return { i: i, r: r, pos: (k === r.start) ? "start" : ((r.end && k === r.end) ? "end" : "mid") };
         }
     }
     if (records.length) {
         var lr = records[records.length - 1];
-        var g = diffDays(d, toDate(lr.end));
-        if (g >= 1 && g <= 5) return { i: records.length - 1, r: lr, pos: "after", gap: g };
+        if (lr.end) {
+            var g = diffDays(d, toDate(lr.end));
+            if (g >= 1 && g <= 5) return { i: records.length - 1, r: lr, pos: "after", gap: g };
+        }
     }
     return null;
 }
@@ -460,7 +473,7 @@ function Screen(ctx) {
     var inPeriodSel = false;
     for (var pi = 0; pi < model.records.length; pi++) {
         var pr = model.records[pi];
-        if (curKey >= pr.start && curKey <= pr.end) inPeriodSel = true;
+        if (curKey >= pr.start && curKey <= (pr.end || todayKey)) inPeriodSel = true;
     }
     function curTitle() {
         if (isTodaySel) return "今天什么感觉";
@@ -643,8 +656,37 @@ function Screen(ctx) {
             var tone = cellTone(t, cal);
             var isToday = t === today.getTime();
             var isPending = dlg && dlg.date === fmt(d);
-            var bg = tone ? tone.bg : (isToday ? "#FFF1F4" : "#00000000");
-            var fg = tone ? tone.fg : (isToday ? C_PERIOD : "#3A3538");
+            if (isToday && !isPending) {
+                var frameC = tone ? tone.bg : "#E0A800";
+                cells.push(UI.Row({
+                    weight: 1,
+                    height: 44,
+                    background: frameC,
+                    backgroundShape: { type: "rounded", cornerRadius: 14 },
+                    onClick: (function (day) { return function () { onDayTap(day); }; })(d),
+                    content: [UI.Column({
+                        fillMaxWidth: true,
+                        padding: { horizontal: 2, vertical: 2 },
+                        content: [UI.Row({
+                            fillMaxWidth: true,
+                            height: 40,
+                            background: "#FFFFFF",
+                            backgroundShape: { type: "rounded", cornerRadius: 12 },
+                            horizontalArrangement: "center",
+                            verticalAlignment: "center",
+                            content: [UI.Text({
+                                text: String(d.getDate()),
+                                fontSize: 14,
+                                fontWeight: "bold",
+                                color: frameC
+                            })]
+                        })]
+                    })]
+                }));
+                continue;
+            }
+            var bg = tone ? tone.bg : "#00000000";
+            var fg = tone ? tone.fg : "#3A3538";
             if (isPending) { bg = "#FFF2B8"; fg = "#8A6300"; }
             var cellProps = {
                 weight: 1,
@@ -729,7 +771,7 @@ function Screen(ctx) {
             UI.Text({ text: st.big, fontSize: 18, fontWeight: "bold", color: C_TEXT }),
             UI.Text({ text: st.small, fontSize: 12, color: C_SUB }),
             UI.Text({
-                text: "上一段 " + (cal.recs.length ? (cal.recs[cal.recs.length - 1].start + " → " + cal.recs[cal.recs.length - 1].end) : "无") +
+                text: "上一段 " + (cal.recs.length ? (cal.recs[cal.recs.length - 1].start + " → " + (cal.recs[cal.recs.length - 1].end || "进行中")) : "无") +
                     " · 周期 " + cal.cycle + " 天",
                 fontSize: 11,
                 color: "#B0A9AD"
