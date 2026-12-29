@@ -66,7 +66,7 @@
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ConditionNode",
-      "id": "c1",
+      "id": "cond1",
       "name": "记了才继续",
       "left": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
@@ -126,11 +126,11 @@
       "actionConfig": {
         "character_card_name": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-          "nodeId": "st1"
+          "nodeId": "st1c"
         },
         "chat_id": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-          "nodeId": "g2"
+          "nodeId": "n10"
         },
         "message": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
@@ -204,12 +204,12 @@
       },
       "left": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-        "nodeId": "g2"
+        "nodeId": "n10"
       },
-      "operator": "EQ",
+      "operator": "NE",
       "right": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-        "value": ""
+        "value": "NONE"
       }
     },
     {
@@ -224,7 +224,7 @@
       "actionConfig": {
         "query": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-          "nodeId": "st2"
+          "nodeId": "st2c"
         }
       }
     },
@@ -242,7 +242,7 @@
       },
       "mode": "JSON",
       "expression": "data.chat.id",
-      "defaultValue": ""
+      "defaultValue": "NONE"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ConditionNode",
@@ -256,10 +256,10 @@
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
         "nodeId": "n2"
       },
-      "operator": "EQ",
+      "operator": "NE",
       "right": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-        "value": ""
+        "value": "NONE"
       }
     },
     {
@@ -278,7 +278,7 @@
         },
         "character_card_name": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-          "nodeId": "st1"
+          "nodeId": "st1c"
         },
         "chat_id": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
@@ -297,6 +297,45 @@
           "value": "true"
         }
       }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "st1c",
+      "name": "去掉名字引号",
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "st1"
+      },
+      "mode": "REGEX",
+      "expression": "\"([^\"]+)\"",
+      "group": 1,
+      "defaultValue": ""
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "st2c",
+      "name": "去掉标题引号",
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "st2"
+      },
+      "mode": "REGEX",
+      "expression": "\"([^\"]+)\"",
+      "group": 1,
+      "defaultValue": ""
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "n10",
+      "name": "抠ID（没有就 NONE）",
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "g2"
+      },
+      "mode": "REGEX",
+      "expression": "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})",
+      "group": 1,
+      "defaultValue": "NONE"
     }
   ],
   "connections": [
@@ -321,7 +360,7 @@
     {
       "id": "c2",
       "sourceNodeId": "st1",
-      "targetNodeId": "st2",
+      "targetNodeId": "st1c",
       "condition": "on_success"
     },
     {
@@ -333,19 +372,19 @@
     {
       "id": "c4",
       "sourceNodeId": "g1",
-      "targetNodeId": "c1",
+      "targetNodeId": "cond1",
       "condition": "on_success"
     },
     {
       "id": "c5",
-      "sourceNodeId": "c1",
+      "sourceNodeId": "cond1",
       "targetNodeId": "n3",
       "condition": "true"
     },
     {
       "id": "c6",
       "sourceNodeId": "g2",
-      "targetNodeId": "n8",
+      "targetNodeId": "n10",
       "condition": "on_success"
     },
     {
@@ -363,19 +402,19 @@
     {
       "id": "c1t",
       "sourceNodeId": "st2",
-      "targetNodeId": "n5",
+      "targetNodeId": "st2c",
       "condition": "on_success"
     },
     {
       "id": "c2t",
       "sourceNodeId": "n8",
-      "targetNodeId": "n1",
+      "targetNodeId": "n4",
       "condition": "true"
     },
     {
       "id": "c2f",
       "sourceNodeId": "n8",
-      "targetNodeId": "n4",
+      "targetNodeId": "n1",
       "condition": "false"
     },
     {
@@ -394,7 +433,7 @@
       "id": "c5t",
       "sourceNodeId": "n9",
       "targetNodeId": "g3",
-      "condition": "false"
+      "condition": "true"
     },
     {
       "id": "c6t",
@@ -406,6 +445,24 @@
       "id": "c11",
       "sourceNodeId": "n4",
       "targetNodeId": "g4",
+      "condition": "on_success"
+    },
+    {
+      "id": "c17",
+      "sourceNodeId": "st1c",
+      "targetNodeId": "st2",
+      "condition": "on_success"
+    },
+    {
+      "id": "c18",
+      "sourceNodeId": "st2c",
+      "targetNodeId": "n5",
+      "condition": "on_success"
+    },
+    {
+      "id": "c16",
+      "sourceNodeId": "n10",
+      "targetNodeId": "n8",
       "condition": "on_success"
     }
   ],
