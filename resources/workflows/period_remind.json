@@ -115,12 +115,12 @@
       },
       "left": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-        "nodeId": "g2"
+        "nodeId": "n10"
       },
-      "operator": "EQ",
+      "operator": "NE",
       "right": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-        "value": ""
+        "value": "NONE"
       }
     },
     {
@@ -135,7 +135,7 @@
       "actionConfig": {
         "query": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-          "nodeId": "st2"
+          "nodeId": "st2c"
         }
       }
     },
@@ -153,7 +153,7 @@
       },
       "mode": "JSON",
       "expression": "data.chat.id",
-      "defaultValue": ""
+      "defaultValue": "NONE"
     },
     {
       "__type": "com.ai.assistance.operit.data.model.ExecuteNode",
@@ -187,11 +187,11 @@
         },
         "character_card_name": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-          "nodeId": "st1"
+          "nodeId": "st1c"
         },
         "chat_id": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-          "nodeId": "g2"
+          "nodeId": "n10"
         },
         "timeout": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
@@ -223,7 +223,7 @@
         },
         "character_card_name": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
-          "nodeId": "st1"
+          "nodeId": "st1c"
         },
         "chat_id": {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
@@ -275,11 +275,50 @@
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
         "nodeId": "n2"
       },
-      "operator": "EQ",
+      "operator": "NE",
       "right": {
         "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-        "value": ""
+        "value": "NONE"
       }
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "st1c",
+      "name": "去掉名字引号",
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "st1"
+      },
+      "mode": "REGEX",
+      "expression": "\"([^\"]+)\"",
+      "group": 1,
+      "defaultValue": ""
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "st2c",
+      "name": "去掉标题引号",
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "st2"
+      },
+      "mode": "REGEX",
+      "expression": "\"([^\"]+)\"",
+      "group": 1,
+      "defaultValue": ""
+    },
+    {
+      "__type": "com.ai.assistance.operit.data.model.ExtractNode",
+      "id": "n10",
+      "name": "抠ID（没有就 NONE）",
+      "source": {
+        "__type": "com.ai.assistance.operit.data.model.ParameterValue.NodeReference",
+        "nodeId": "g2"
+      },
+      "mode": "REGEX",
+      "expression": "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})",
+      "group": 1,
+      "defaultValue": "NONE"
     }
   ],
   "connections": [
@@ -310,7 +349,7 @@
     {
       "id": "c5",
       "sourceNodeId": "st1",
-      "targetNodeId": "st2",
+      "targetNodeId": "st1c",
       "condition": "on_success"
     },
     {
@@ -322,13 +361,13 @@
     {
       "id": "c7",
       "sourceNodeId": "g2",
-      "targetNodeId": "n8",
+      "targetNodeId": "n10",
       "condition": "on_success"
     },
     {
       "id": "c8",
       "sourceNodeId": "n8",
-      "targetNodeId": "n1",
+      "targetNodeId": "n4a",
       "condition": "true"
     },
     {
@@ -352,7 +391,7 @@
     {
       "id": "c12",
       "sourceNodeId": "n8",
-      "targetNodeId": "n4a",
+      "targetNodeId": "n1",
       "condition": "false"
     },
     {
@@ -364,14 +403,32 @@
     {
       "id": "c14",
       "sourceNodeId": "st2",
-      "targetNodeId": "n3",
+      "targetNodeId": "st2c",
       "condition": "on_success"
     },
     {
       "id": "c15",
       "sourceNodeId": "n9",
       "targetNodeId": "g3",
-      "condition": "false"
+      "condition": "true"
+    },
+    {
+      "id": "c17",
+      "sourceNodeId": "st1c",
+      "targetNodeId": "st2",
+      "condition": "on_success"
+    },
+    {
+      "id": "c18",
+      "sourceNodeId": "st2c",
+      "targetNodeId": "n3",
+      "condition": "on_success"
+    },
+    {
+      "id": "c16",
+      "sourceNodeId": "n10",
+      "targetNodeId": "n8",
+      "condition": "on_success"
     }
   ],
   "enabled": true
