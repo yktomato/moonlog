@@ -3,7 +3,7 @@
 工作流会自动挑时候问一句，需要先告诉它「发到哪条对话、用哪张角色卡」。
 
 ## 三步上手
-1. 把 `moonlog-0.4.5.toolpkg` 发给 Operit，导入，重启一次包列表。
+1. 把 `moonlog-0.4.6.toolpkg` 发给 Operit，导入，重启一次包列表。
 2. 对你的 AI 说一句：「照 DEPLOY.md 把月相配好」。它会自己查对话 ID、角色卡名，写进配置，再跑一遍自检。
 3. 自检最后一行写「工作流可以跑」就完事了。想手动看一眼：打开侧栏「月相」。
 
@@ -73,12 +73,13 @@
 ## 打包
 仓库里没有现成脚本也能打：toolpkg 就是一个 zip，把 `manifest.json` `main.js` `packages/` `resources/` `ui/` 打进去改名就行。
 ```
-python3 -c "import zipfile,os;z=zipfile.ZipFile('moonlog-0.4.5.toolpkg','w',zipfile.ZIP_DEFLATED);[z.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f))) for r,d,fs in os.walk('.') for f in fs if '.toolpkg' not in f]"
+python3 -c "import zipfile,os;z=zipfile.ZipFile('moonlog-0.4.3.toolpkg','w',zipfile.ZIP_DEFLATED);[z.write(os.path.join(r,f),os.path.relpath(os.path.join(r,f))) for r,d,fs in os.walk('.') for f in fs if '.toolpkg' not in f]"
 ```
 装进 Operit：拷到 `Android/data/com.ai.assistance.operit/files/packages/`，`chmod 660`，再发广播 `com.ai.assistance.operit.DEBUG_REFRESH_PACKAGES`。
 注意 `/sdcard` 上不能直接 `git init`，版本库放 ext4 的目录里。
 
 ## 版本
+- 0.4.6 修模板里的透传坑：两个工作流模板把 `moonlog_settings` 的返回直接当角色卡名、把 `moonlog_chat` 的返回直接当对话 ID，返回里带引号，模板新建后必报 Character card not found / Chat not found。现在各加一层提取节点（去引号、抠 UUID）再用，模板里仍不写死角色卡和对话名；顺手修了「🩹 不舒服就问一句」模板里条件节点和连线同叫 `c1` 的撞名。
 - 0.4.3 修市场退修：`records.json` 定为唯一事实源，`moonlog_mark` 改成两边一起写（以前只写 `log.json`）；旧目录 `periods/records.json` 只在 `records.json` 不存在时才回退，不会再盖住新写入；经期天数按记录里的结束日算，不再写死；`moonlog_selfcheck` 改成能验证的结论（配置齐 + 真算得出日期），没记过时直接提示先 `moonlog_mark`，并多列一行数据文件情况；模板连线修了几处 true/false 接反和顺序错位；chat_with_agent 超时从 300000 改成 180 秒；描述里「只存在本机、不上传」改成说清楚哪一步会交给 AI
 - 0.4.2 配置收成三项一次写；新增 `moonlog_setup` 和 `moonlog_selfcheck`；角色卡读不到时不再回落成「Operit」（会误发到别人人格）；README 和模板描述里的写死对话名全部拿掉；补 DEPLOY.md
 - 0.4.1 读对话名改成走 `mode=get_title`，不再依赖新加的参数（老的插件运行时只认老参数，加了 key 传不进去）
