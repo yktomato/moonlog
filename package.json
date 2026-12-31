@@ -1,6 +1,6 @@
 {
   "name": "moonlog",
-  "version": "0.4.5",
+  "version": "0.4.7",
   "private": true,
   "description": "Period log for Operit ToolPkg",
   "scripts": {
