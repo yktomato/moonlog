@@ -3,7 +3,7 @@
 工作流会自动挑时候问一句，需要先告诉它「发到哪条对话、用哪张角色卡」。
 
 ## 三步上手
-1. 把 `moonlog-0.4.6.toolpkg` 发给 Operit，导入，重启一次包列表。
+1. 把 `moonlog-0.4.7.toolpkg` 发给 Operit，导入，重启一次包列表。
 2. 对你的 AI 说一句：「照 DEPLOY.md 把月相配好」。它会自己查对话 ID、角色卡名，写进配置，再跑一遍自检。
 3. 自检最后一行写「工作流可以跑」就完事了。想手动看一眼：打开侧栏「月相」。
 
@@ -79,6 +79,7 @@ python3 -c "import zipfile,os;z=zipfile.ZipFile('moonlog-0.4.3.toolpkg','w',zipf
 注意 `/sdcard` 上不能直接 `git init`，版本库放 ext4 的目录里。
 
 ## 版本
+- 0.4.7 修一个会丢数据的坑：页面刚打开、数据还没读出来时点今天的状态或日期，会把整份空数据写回 daily.json，盖掉之前记的。现在这种情况不会再写盘，改成弹一句「数据已读取！请再次记录」；预测日期改成从最近一次经期起算（原来从最早那条记录起算）。
 - 0.4.6 修模板里的透传坑：两个工作流模板把 `moonlog_settings` 的返回直接当角色卡名、把 `moonlog_chat` 的返回直接当对话 ID，返回里带引号，模板新建后必报 Character card not found / Chat not found。现在各加一层提取节点（去引号、抠 UUID）再用，模板里仍不写死角色卡和对话名；顺手修了「🩹 不舒服就问一句」模板里条件节点和连线同叫 `c1` 的撞名。
 - 0.4.3 修市场退修：`records.json` 定为唯一事实源，`moonlog_mark` 改成两边一起写（以前只写 `log.json`）；旧目录 `periods/records.json` 只在 `records.json` 不存在时才回退，不会再盖住新写入；经期天数按记录里的结束日算，不再写死；`moonlog_selfcheck` 改成能验证的结论（配置齐 + 真算得出日期），没记过时直接提示先 `moonlog_mark`，并多列一行数据文件情况；模板连线修了几处 true/false 接反和顺序错位；chat_with_agent 超时从 300000 改成 180 秒；描述里「只存在本机、不上传」改成说清楚哪一步会交给 AI
 - 0.4.2 配置收成三项一次写；新增 `moonlog_setup` 和 `moonlog_selfcheck`；角色卡读不到时不再回落成「Operit」（会误发到别人人格）；README 和模板描述里的写死对话名全部拿掉；补 DEPLOY.md
