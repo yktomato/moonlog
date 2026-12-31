@@ -193,7 +193,9 @@ function calc(model) {
     var preds = [], predStart = null, predEnd = null, ovuS = null, ovuE = null, ovuD = null;
     if (recs.length) {
         var limit = addDays(today, cycle * 2);
-        var p = addDays(recs[0].s, cycle);
+        var last = recs[0];
+        for (var q = 1; q < recs.length; q++) { if (recs[q].s.getTime() > last.s.getTime()) last = recs[q]; }
+        var p = addDays(last.s, cycle);
         var guard = 0;
         while (p.getTime() <= limit.getTime() && guard < 80) {
             guard++;
@@ -494,6 +496,10 @@ function Screen(ctx) {
     function onSymAt(k, key, val) {
         if (k > todayKey) {
             if (ctx.showToast) ctx.showToast("还没到那天");
+            return;
+        }
+        if (!data) {
+            if (ctx.showToast) ctx.showToast("数据已读取！请再次记录");
             return;
         }
         var src = (model.daily && model.daily[k]) ? model.daily[k] : {};
@@ -799,7 +805,7 @@ function Screen(ctx) {
             height: 36,
             shape: { type: "rounded", cornerRadius: 10 },
             contentPadding: { horizontal: 14 }
-        }, [UI.Text({ text: "还没读到数据，点这里读一次", fontSize: 12, color: "#4A4548" })]));
+        }, [UI.Text({ text: "还没读到数据，点这里读一次", fontSize: 13, color: "#4A4548" })]));
     }
     body.push(UI.Spacer({ height: 10 }));
     body.push(weekBar);
