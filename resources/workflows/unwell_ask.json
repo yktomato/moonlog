@@ -1,28 +1,15 @@
 {
   "id": "",
   "name": "🩹 不舒服就问一句",
-  "description": "每天中午12点和夜里23点各看一次：当天记了血量、疼痛或心情中的任何一项，就主动问一句；什么都没记就静默。同一份记录只问一次，问过不再重复。经期第几天、记了什么，只影响问的语气。想换时间改这两个定时。",
+  "description": "每天夜里21:30看一次：当天记了血量、疼痛或心情中的任何一项，就主动问一句；什么都没记就静默。同一份记录只问一次，问过不再重复。经期第几天、记了什么，只影响问的语气。想换时间改这个定时。",
   "nodes": [
     {
       "__type": "com.ai.assistance.operit.data.model.TriggerNode",
       "id": "t1",
-      "name": "每天12:00",
+      "name": "每天21:30",
       "triggerType": "schedule",
       "triggerConfig": {
-        "cron_expression": "0 12 * * *",
-        "interval_ms": "86400000",
-        "repeat": "true",
-        "enabled": "true",
-        "schedule_type": "cron"
-      }
-    },
-    {
-      "__type": "com.ai.assistance.operit.data.model.TriggerNode",
-      "id": "t2",
-      "name": "每天23:00",
-      "triggerType": "schedule",
-      "triggerConfig": {
-        "cron_expression": "0 23 * * *",
+        "cron_expression": "30 21 * * *",
         "interval_ms": "86400000",
         "repeat": "true",
         "enabled": "true",
@@ -114,7 +101,7 @@
         },
         {
           "__type": "com.ai.assistance.operit.data.model.ParameterValue.StaticValue",
-          "value": "\n\n做法：问的是她记下那些事，疼就问疼在哪、什么时候开始的，心情不好就问一句怎么了，血量别追着问。别硬套模板，别吓她，别讲道理，别写成通知，别罗列字段，别说自己在执行流程，别复述这段话。一两句，口语，像顺口问的。\n看现在几点：中午就正常问一句；夜里十一点就只发一句，问完别拖着聊，她该睡了。\n【只做这一件事】这一轮只做这件事，说完就结束，别顺带做别的。"
+          "value": "\n\n做法：问的是她记下那些事，疼就问疼在哪、什么时候开始的，心情不好就问一句怎么了，血量别追着问。别硬套模板，别吓她，别讲道理，别写成通知，别罗列字段，别说自己在执行流程，别复述这段话。一两句，口语，像顺口问的。\n现在是晚上九点半，只发一句。\n【只做这一件事】这一轮只做这件事，说完就结束，别顺带做别的。"
         }
       ]
     },
@@ -342,12 +329,6 @@
     {
       "id": "c0",
       "sourceNodeId": "t1",
-      "targetNodeId": "st1",
-      "condition": "on_success"
-    },
-    {
-      "id": "c0b",
-      "sourceNodeId": "t2",
       "targetNodeId": "st1",
       "condition": "on_success"
     },
